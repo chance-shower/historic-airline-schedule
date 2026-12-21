@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Delta Air Lines — Route Map &amp; Explorer</title>
+  <style>
+    :root {
+      --delta-blue: #003366;
+      --delta-dark-blue: #002A50;
+      --delta-light-blue: #7799CC;
+      --delta-red: #C01933;
+      --delta-red-dark: #9B1228;
+      --delta-green: #94A545;
+      --delta-orange: #EA8A1A;
+      --delta-yellow: #D7C700;
+      --delta-purple: #B090B0;
+
+      --page-bg: #E8ECF1;
+      --page-bg-top: #F3F5F8;
+      --panel-bg: #FFFFFF;
+      --border-panel: #C5D0DD;
+      --border-input: #B5C2D2;
+      --row-alt: #F6F8FB;
+      --row-hover: #EAF0F8;
+      --text-main: #1E293B;
+      --text-muted: #52637A;
+      --font-ui: 'Segoe UI', 'Trebuchet MS', Arial, Helvetica, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-ui);
+      color: var(--text-main);
+      background: linear-gradient(180deg, var(--page-bg-top) 0%, var(--page-bg) 320px, var(--page-bg) 100%);
+      min-height: 100vh;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .site-header {
+      background: linear-gradient(180deg, #004385 0%, var(--delta-blue) 48%, var(--delta-dark-blue) 100%);
+      color: #FFFFFF;
+      border-bottom: 3px solid var(--delta-red);
+      box-shadow: 0 2px 8px rgba(0, 42, 80, 0.25);
+      padding: 13px 16px;
+    }
+
+    .site-header-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #FFFFFF;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-widget {
+      display: inline-block;
+      width: 0;
+      height: 0;
+      border-left: 9px solid transparent;
+      border-right: 9px solid transparent;
+      border-bottom: 16px solid var(--delta-red);
+      filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+      flex-shrink: 0;
+    }
+
+    .brand-meta {
+      font-size: 0.78rem;
+      color: #DCE7F3;
+      letter-spacing: 0.03em;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .portal-container {
+      max-width: 1160px;
+      margin: 16px auto 24px;
+      padding: 0 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card-panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-panel);
+      border-radius: 4px;
+      box-shadow: 0 2px 6px rgba(0, 42, 80, 0.11);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      background: linear-gradient(180deg, #003F7D 0%, var(--delta-blue) 100%);
+      color: #FFFFFF;
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      border-bottom: 2px solid var(--delta-dark-blue);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .panel-legend {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #E2ECF7;
+      text-transform: none;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 12px;
+      padding: 12px 14px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #F3F6FA 100%);
+      border-bottom: 1px solid var(--border-panel);
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1 1 220px;
+      min-width: 180px;
+    }
+
+    .control-group.compact {
+      flex: 0 1 210px;
+      min-width: 150px;
+    }
+
+    .control-group label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--delta-blue);
+    }
+
+    select,
+    input[type="text"] {
+      width: 100%;
+      height: 36px;
+      padding: 6px 10px;
+      font-family: var(--font-ui);
+      font-size: 0.9rem;
+      color: var(--text-main);
+      background-color: #FFFFFF;
+      border: 1px solid var(--border-input);
+      border-radius: 4px;
+      box-shadow: inset 0 1px 2px rgba(0, 42, 80, 0.12);
+    }
+
+    select:focus,
+    input[type="text"]:focus {
+      outline: none;
+      border-color: var(--delta-red);
+      box-shadow: inset 0 1px 2px rgba(0, 42, 80, 0.08), 0 0 0 2px rgba(119, 153, 204, 0.45);
+    }
+
+    input[type="text"] {
+      text-transform: uppercase;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+
+    .btn-clear {
+      height: 36px;
+      padding: 0 16px;
+      font-family: var(--font-ui);
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #FFFFFF;
+      background: linear-gradient(180deg, #004385 0%, var(--delta-blue) 100%);
+      border: 1px solid var(--delta-dark-blue);
+      border-radius: 4px;
+      box-shadow: 0 1px 2px rgba(0, 42, 80, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      cursor: pointer;
+    }
+
+    .btn-clear:hover,
+    .btn-clear:focus-visible {
+      background: linear-gradient(180deg, #D8223F 0%, var(--delta-red) 100%);
+      border-color: var(--delta-red-dark);
+      outline: none;
+    }
+
+    .map-stage {
+      position: relative;
+      width: 100%;
+      background: radial-gradient(circle at 50% 35%, #003E7A 0%, var(--delta-blue) 58%, var(--delta-dark-blue) 100%);
+      overflow: hidden;
+    }
+
+    .map-stage svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 460px;
+    }
+
+    .map-grid {
+      stroke: rgba(119, 153, 204, 0.22);
+      stroke-width: 0.75;
+      stroke-dasharray: 3 4;
+    }
+
+    .map-land {
+      fill: rgba(119, 153, 204, 0.22);
+      stroke: rgba(119, 153, 204, 0.62);
+      stroke-width: 1;
+    }
+
+    .route-arc {
+      fill: none;
+      stroke: var(--delta-light-blue);
+      stroke-width: 1.25;
+      stroke-opacity: 0.42;
+      pointer-events: none;
+    }
+
+    .route-arc.active {
+      stroke: var(--delta-red);
+      stroke-width: 2.2;
+      stroke-opacity: 0.92;
+    }
+
+    .airport-node {
+      fill: #FFFFFF;
+      stroke: var(--delta-dark-blue);
+      stroke-width: 1.1;
+      cursor: pointer;
+    }
+
+    .airport-node.dest {
+      fill: var(--delta-yellow);
+      stroke: var(--delta-dark-blue);
+      stroke-width: 1.3;
+    }
+
+    .airport-node.origin {
+      fill: var(--delta-red);
+      stroke: #FFFFFF;
+      stroke-width: 2.2;
+    }
+
+    .map-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(0, 42, 80, 0.95);
+      color: #FFFFFF;
+      border: 1px solid var(--delta-light-blue);
+      border-left: 3px solid var(--delta-red);
+      border-radius: 3px;
+      padding: 5px 9px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      white-space: nowrap;
+      opacity: 0;
+      z-index: 10;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table.route-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    table.route-table thead th {
+      background: var(--delta-blue);
+      color: #FFFFFF;
+      text-align: left;
+      padding: 8px 14px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border-bottom: 2px solid var(--delta-red);
+    }
+
+    table.route-table thead th.num,
+    table.route-table tbody td.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    table.route-table tbody tr {
+      background: #FFFFFF;
+      border-bottom: 1px solid #E2E8F0;
+      border-left: 3px solid transparent;
+      cursor: pointer;
+    }
+
+    table.route-table tbody tr:nth-child(even) {
+      background: var(--row-alt);
+    }
+
+    table.route-table tbody tr:hover,
+    table.route-table tbody tr:focus-visible {
+      background: var(--row-hover);
+      border-left-color: var(--delta-red);
+      outline: none;
+    }
+
+    table.route-table tbody td {
+      padding: 8px 14px;
+      color: var(--text-main);
+    }
+
+    table.route-table tbody td.dest-code {
+      font-weight: 700;
+      color: var(--delta-blue);
+      letter-spacing: 0.04em;
+    }
+
+    table.route-table tbody tr:hover td.dest-code {
+      color: var(--delta-red);
+    }
+
+    .family-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 3px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: #E8EEF6;
+      color: var(--delta-dark-blue);
+      border: 1px solid #C5D2E3;
+    }
+
+    .empty-row {
+      text-align: center;
+      color: var(--text-muted);
+      padding: 18px 14px;
+      font-style: italic;
+    }
+
+    .portal-footer {
+      max-width: 1160px;
+      margin: 0 auto 24px;
+      padding: 10px 14px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-align: center;
+      border-top: 2px solid var(--delta-dark-blue);
+    }
+
+    @media (max-width: 640px) {
+      .brand-title { font-size: 1.02rem; }
+      .btn-clear { width: 100%; }
+      table.route-table thead th,
+      table.route-table tbody td { padding: 8px 10px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <h1 class="brand-title">
+        <span class="brand-widget" aria-hidden="true"></span>
+        Delta Route Map &amp; Explorer
+      </h1>
+      <span class="brand-meta" id="headerMeta">2,297 routes &bull; 324 airports</span>
+    </div>
+  </header>
+
+  <main class="portal-container">
+    <section class="card-panel" aria-label="Route Explorer Map and Controls">
+      <div class="panel-header">
+        <span>System Route Map</span>
+        <span class="panel-legend">
+          <span class="legend-item"><span class="legend-dot" style="background:#C01933;"></span>Origin</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#D7C700;"></span>Destination</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#7799CC;"></span>Network</span>
+        </span>
+      </div>
+
+      <div class="controls-bar">
+        <div class="control-group">
+          <label for="familySelect">Aircraft Family</label>
+          <select id="familySelect"></select>
+        </div>
+
+        <div class="control-group compact">
+          <label for="airportInput">Origin Airport (3-Letter Code)</label>
+          <input id="airportInput" type="text" maxlength="3" placeholder="e.g. ATL" list="airportDatalist" autocomplete="off" />
+          <datalist id="airportDatalist"></datalist>
+        </div>
+
+        <button id="clearBtn" type="button" class="btn-clear">Clear</button>
+      </div>
+
+      <div class="map-stage" id="mapStage">
+        <svg id="routeMapSvg" viewBox="0 0 1000 500" role="img" aria-label="Interactive Delta route network map">
+          <g id="mapGridLayer">
+            <line class="map-grid" x1="0" y1="100" x2="1000" y2="100" />
+            <line class="map-grid" x1="0" y1="200" x2="1000" y2="200" />
+            <line class="map-grid" x1="0" y1="300" x2="1000" y2="300" />
+            <line class="map-grid" x1="0" y1="400" x2="1000" y2="400" />
+            <line class="map-grid" x1="200" y1="0" x2="200" y2="500" />
+            <line class="map-grid" x1="400" y1="0" x2="400" y2="500" />
+            <line class="map-grid" x1="600" y1="0" x2="600" y2="500" />
+            <line class="map-grid" x1="800" y1="0" x2="800" y2="500" />
+          </g>
+          <g id="mapLandLayer">
+            <!-- North & Central America -->
+            <path class="map-land" d="M 45,55 L 185,35 L 330,45 L 370,95 L 315,155 L 345,215 L 315,245 L 265,242 L 225,285 L 260,335 L 295,355 L 275,372 L 210,322 L 155,285 L 95,245 L 55,175 L 38,110 Z" />
+            <!-- Caribbean / Antilles -->
+            <path class="map-land" d="M 278,312 L 325,310 L 345,326 L 315,334 L 278,325 Z" />
+            <!-- South America -->
+            <path class="map-land" d="M 295,358 L 355,362 L 410,395 L 395,455 L 350,496 L 322,492 L 318,430 L 292,382 Z" />
+            <!-- Europe -->
+            <path class="map-land" d="M 472,72 L 560,65 L 615,92 L 598,148 L 545,162 L 485,148 L 468,112 Z" />
+            <!-- East Asia & Pacific -->
+            <path class="map-land" d="M 745,88 L 885,78 L 955,122 L 945,205 L 885,248 L 815,232 L 762,188 L 742,135 Z" />
+            <path class="map-land" d="M 888,285 L 962,295 L 972,368 L 912,385 L 876,342 Z" />
+          </g>
+          <g id="mapArcsLayer"></g>
+          <g id="mapNodesLayer"></g>
+        </svg>
+        <div id="mapTooltip" class="map-tooltip" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="card-panel" aria-label="Alphabetical Outbound Routes">
+      <div class="panel-header">
+        <span id="routeListTitle">Outbound Routes</span>
+        <span class="panel-legend" id="routeListMeta">Tap any row to switch origin</span>
+      </div>
+      <div class="table-wrap">
+        <table class="route-table">
+          <thead>
+            <tr>
+              <th>Destination</th>
+              <th>Aircraft Family</th>
+              <th class="num">Flight Time</th>
+              <th class="num">Flights</th>
+            </tr>
+          </thead>
+          <tbody id="routeTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="portal-footer">
+    Delta Air Lines Route Explorer &bull; Embedded Winter 11/12 Dataset &bull; Zero External Dependencies
+  </footer>
+
+  <script>
+    (async function () {
+      const response = await fetch("./routes.json");
+      if (!response.ok) throw new Error(`Failed to load routes.json: ${response.status}`);
+      const DATA = await response.json(); 
+
+      const HUB_COORDS = {
+        ATL: [33.64, -84.43], DTW: [42.21, -83.35], MSP: [44.88, -93.22],
+        SLC: [40.79, -111.98], MEM: [35.04, -89.98], CVG: [39.05, -84.67],
+        LAX: [33.94, -118.41], SFO: [37.62, -122.38], SEA: [47.45, -122.31],
+        BOS: [42.36, -71.01], JFK: [40.64, -73.78], LGA: [40.78, -73.87],
+        EWR: [40.69, -74.17], DCA: [38.85, -77.04], IAD: [38.94, -77.46],
+        ORD: [41.98, -87.90], DFW: [32.90, -97.04], DEN: [39.86, -104.67],
+        PHX: [33.43, -112.01], LAS: [36.08, -115.15], MCO: [28.43, -81.31],
+        MIA: [25.79, -80.29], FLL: [26.07, -80.15], TPA: [27.98, -82.53],
+        AMS: [52.31, 4.76],   ANC: [61.17, -150.00], HNL: [21.32, -157.92],
+        GUM: [13.48, 144.80], NRT: [35.76, 140.39], ICN: [37.46, 126.44],
+        PVG: [31.14, 121.81], PEK: [40.08, 116.58], MEX: [19.44, -99.07],
+        CUN: [21.04, -86.87], SJU: [18.44, -66.00], YYZ: [43.68, -79.63]
+      };
+
+      const familySelect = document.getElementById('familySelect');
+      const airportInput = document.getElementById('airportInput');
+      const airportDatalist = document.getElementById('airportDatalist');
+      const clearBtn = document.getElementById('clearBtn');
+      const mapStage = document.getElementById('mapStage');
+      const arcsLayer = document.getElementById('mapArcsLayer');
+      const nodesLayer = document.getElementById('mapNodesLayer');
+      const tooltip = document.getElementById('mapTooltip');
+      const routeListTitle = document.getElementById('routeListTitle');
+      const routeListMeta = document.getElementById('routeListMeta');
+      const routeTableBody = document.getElementById('routeTableBody');
+      const headerMeta = document.getElementById('headerMeta');
+
+      const state = {
+        family: 'ALL',
+        origin: 'ATL'
+      };
+
+      function hashCode(str) {
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+      }
+
+      function getCoords(code) {
+        if (HUB_COORDS[code]) return HUB_COORDS[code];
+        const h = hashCode(code);
+        const lat = 24 + (h % 2600) / 100;
+        const lon = -124 + ((h >>> 8) % 5600) / 100;
+        return [lat, lon];
+      }
+
+      function project(lat, lon) {
+        const x = ((lon + 175) / 350) * 1000;
+        const y = ((72 - lat) / 92) * 500;
+        return [Math.max(20, Math.min(980, x)), Math.max(18, Math.min(482, y))];
+      }
+
+      function buildArcPath(x1, y1, x2, y2) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const dist = Math.hypot(dx, dy);
+        const lift = Math.min(95, dist * 0.22);
+        const mx = (x1 + x2) / 2;
+        const my = (y1 + y2) / 2 - lift;
+        return `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+      }
+
+      function populateControls() {
+        const allOpt = document.createElement('option');
+        allOpt.value = 'ALL';
+        allOpt.textContent = 'All Aircraft Families';
+        familySelect.appendChild(allOpt);
+
+        DATA.families.forEach((fam) => {
+          const opt = document.createElement('option');
+          opt.value = fam;
+          opt.textContent = fam;
+          familySelect.appendChild(opt);
+        });
+
+        airportDatalist.innerHTML = '';
+        DATA.airports.forEach((code) => {
+          const opt = document.createElement('option');
+          opt.value = code;
+          airportDatalist.appendChild(opt);
+        });
+
+        headerMeta.textContent = `${DATA.routes.length.toLocaleString()} routes \u2022 ${DATA.airports.length} airports`;
+      }
+
+      function getFilteredRoutes() {
+        return DATA.routes.filter((r) => state.family === 'ALL' || r[2] === state.family);
+      }
+
+      function showTooltip(evt, html) {
+        const rect = mapStage.getBoundingClientRect();
+        const x = evt.clientX - rect.left + 12;
+        const y = evt.clientY - rect.top - 28;
+        tooltip.innerHTML = html;
+        tooltip.style.left = `${Math.max(8, Math.min(rect.width - 180, x))}px`;
+        tooltip.style.top = `${Math.max(8, y)}px`;
+        tooltip.style.opacity = '1';
+      }
+
+      function hideTooltip() {
+        tooltip.style.opacity = '0';
+      }
+
+      function render() {
+        const filtered = getFilteredRoutes();
+        const origin = (state.origin || '').trim().toUpperCase();
+        const outbound = filtered
+          .filter((r) => !origin || r[0] === origin)
+          .slice()
+          .sort((a, b) => a[1].localeCompare(b[1]) || a[2].localeCompare(b[2]));
+
+        const destSet = new Set(outbound.map((r) => r[1]));
+        const activeCodes = new Set();
+        filtered.forEach((r) => {
+          activeCodes.add(r[0]);
+          activeCodes.add(r[1]);
+        });
+
+        // Render arcs
+        const arcsFrag = document.createDocumentFragment();
+        const sampleArcs = origin
+          ? outbound
+          : filtered.filter((_, idx) => idx % 4 === 0);
+
+        sampleArcs.forEach((r) => {
+          const [lat1, lon1] = getCoords(r[0]);
+          const [lat2, lon2] = getCoords(r[1]);
+          const [x1, y1] = project(lat1, lon1);
+          const [x2, y2] = project(lat2, lon2);
+          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          path.setAttribute('d', buildArcPath(x1, y1, x2, y2));
+          path.setAttribute('class', origin && r[0] === origin ? 'route-arc active' : 'route-arc');
+          arcsFrag.appendChild(path);
+        });
+        arcsLayer.innerHTML = '';
+        arcsLayer.appendChild(arcsFrag);
+
+        // Render nodes
+        const nodesFrag = document.createDocumentFragment();
+        activeCodes.forEach((code) => {
+          const [lat, lon] = getCoords(code);
+          const [x, y] = project(lat, lon);
+          const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          circle.setAttribute('cx', x.toFixed(1));
+          circle.setAttribute('cy', y.toFixed(1));
+          let cls = 'airport-node';
+          let radius = 3.2;
+          if (code === origin) {
+            cls = 'airport-node origin';
+            radius = 6.2;
+          } else if (destSet.has(code)) {
+            cls = 'airport-node dest';
+            radius = 4.4;
+          }
+          circle.setAttribute('r', radius);
+          circle.setAttribute('class', cls);
+          circle.addEventListener('mouseenter', (e) => {
+            const count = filtered.filter((r) => r[0] === code).length;
+            showTooltip(e, `${code} &bull; ${count} outbound`);
+          });
+          circle.addEventListener('mousemove', (e) => {
+            const count = filtered.filter((r) => r[0] === code).length;
+            showTooltip(e, `${code} &bull; ${count} outbound`);
+          });
+          circle.addEventListener('mouseleave', hideTooltip);
+          circle.addEventListener('click', () => {
+            state.origin = code;
+            airportInput.value = code;
+            render();
+          });
+          nodesFrag.appendChild(circle);
+        });
+        nodesLayer.innerHTML = '';
+        nodesLayer.appendChild(nodesFrag);
+
+        // Render alphabetical table
+        const famLabel = state.family === 'ALL' ? 'All Aircraft Families' : state.family;
+        routeListTitle.textContent = origin
+          ? `Outbound Routes from ${origin} (${famLabel})`
+          : `All Outbound Routes (${famLabel})`;
+        const totalFlights = outbound.reduce((sum, r) => sum + r[4], 0);
+        routeListMeta.textContent = `${outbound.length} entries \u2022 ${totalFlights.toLocaleString()} flights`;
+
+        routeTableBody.innerHTML = '';
+        if (!outbound.length) {
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = 4;
+          td.className = 'empty-row';
+          td.textContent = `No outbound routes found for ${origin || 'selection'} under ${famLabel}.`;
+          tr.appendChild(td);
+          routeTableBody.appendChild(tr);
+          return;
+        }
+
+        const rowsFrag = document.createDocumentFragment();
+        outbound.forEach((r) => {
+          const tr = document.createElement('tr');
+          tr.tabIndex = 0;
+
+          const tdDest = document.createElement('td');
+          tdDest.className = 'dest-code';
+          tdDest.textContent = `${r[0]} \u2192 ${r[1]}`;
+
+          const tdFam = document.createElement('td');
+          const badge = document.createElement('span');
+          badge.className = 'family-badge';
+          badge.textContent = r[2];
+          tdFam.appendChild(badge);
+
+          const tdTime = document.createElement('td');
+          tdTime.className = 'num';
+          tdTime.textContent = r[3];
+
+          const tdFlights = document.createElement('td');
+          tdFlights.className = 'num';
+          tdFlights.textContent = r[4].toLocaleString();
+
+          tr.append(tdDest, tdFam, tdTime, tdFlights);
+          const switchOrigin = () => {
+            state.origin = r[1];
+            airportInput.value = r[1];
+            render();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          };
+          tr.addEventListener('click', switchOrigin);
+          tr.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              switchOrigin();
+            }
+          });
+          rowsFrag.appendChild(tr);
+        });
+        routeTableBody.appendChild(rowsFrag);
+      }
+
+      familySelect.addEventListener('change', (e) => {
+        state.family = e.target.value;
+        render();
+      });
+
+      airportInput.addEventListener('input', (e) => {
+        state.origin = e.target.value.trim().toUpperCase();
+        render();
+      });
+
+      clearBtn.addEventListener('click', () => {
+        state.origin = '';
+        state.family = 'ALL';
+        airportInput.value = '';
+        familySelect.value = 'ALL';
+        render();
+      });
+
+      populateControls();
+      airportInput.value = state.origin;
+      render();
+    })().catch(console.error);
+  </script>
+</body>
+</html>
