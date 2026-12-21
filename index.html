@@ -483,6 +483,7 @@
               <th>Destination</th>
               <th>Aircraft Family</th>
               <th>IATA Type(s)</th>
+              <th class="num">Flight Time (Typical)</th>
               <th class="num">Distance</th>
               <th class="num">Flights</th>
             </tr>
@@ -536,20 +537,24 @@
             family,
             flights: 0,
             aircraftTypes: new Set(),
+            flightTimes: new Map(),
             distances: new Map()
           };
           routesByKey.set(key, route);
         }
         route.flights += 1;
         route.aircraftTypes.add(aircraftType);
+        route.flightTimes.set(flight.FLTTIME, (route.flightTimes.get(flight.FLTTIME) || 0) + 1);
         route.distances.set(flight.DIST, (route.distances.get(flight.DIST) || 0) + 1);
       });
 
       const routes = Array.from(routesByKey.values(), (route) => {
-        const { distances, ...routeData } = route;
+        const { distances, flightTimes, ...routeData } = route;
         return {
           ...routeData,
           aircraftTypes: Array.from(route.aircraftTypes).sort(),
+          flightTime: Array.from(flightTimes.entries())
+            .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0],
           distance: Array.from(distances.entries())
             .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0]
         };
@@ -757,7 +762,7 @@
         if (!outbound.length) {
           const tr = document.createElement('tr');
           const td = document.createElement('td');
-          td.colSpan = 5;
+          td.colSpan = 6;
           td.className = 'empty-row';
           td.textContent = `No outbound routes found for ${origin || 'selection'} under ${famLabel}.`;
           tr.appendChild(td);
@@ -783,6 +788,10 @@
           const tdTypes = document.createElement('td');
           tdTypes.textContent = route.aircraftTypes.join(', ');
 
+          const tdFlightTime = document.createElement('td');
+          tdFlightTime.className = 'num';
+          tdFlightTime.textContent = route.flightTime;
+
           const tdDistance = document.createElement('td');
           tdDistance.className = 'num';
           tdDistance.textContent = route.distance;
@@ -791,7 +800,7 @@
           tdFlights.className = 'num';
           tdFlights.textContent = route.flights.toLocaleString();
 
-          tr.append(tdDest, tdFam, tdTypes, tdDistance, tdFlights);
+          tr.append(tdDest, tdFam, tdTypes, tdFlightTime, tdDistance, tdFlights);
           const switchOrigin = () => {
             state.origin = route.destination;
             airportInput.value = route.destination;
