@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="620" viewBox="0 0 1200 620">
 <style>
-.panel{fill:#B1B4B6;stroke:#8A8F94;stroke-width:1.5}
+.panel{fill:#FFFFFF;stroke:#8A8F94;stroke-width:1.5}
 .panel-title{fill:#1C1F24;font:700 12px Arial,sans-serif;letter-spacing:1px}
-.graticule{fill:none;stroke:#8A8F94;stroke-width:.7;stroke-dasharray:3 4;opacity:.5}
-.land{fill:#A4A7AA;stroke:#8A8F94;stroke-width:.65;stroke-linejoin:round;fill-rule:evenodd}
+.graticule{fill:none;stroke:#B1B4B6;stroke-width:.7;stroke-dasharray:3 4;opacity:.5}
+.land{fill:#B1B4B6;stroke:#8A8F94;stroke-width:.65;stroke-linejoin:round;fill-rule:evenodd}
 </style>
-<rect width="1200" height="620" fill="#B1B4B6"/>
+<rect width="1200" height="620" fill="#F4F5F6"/>
 <defs>
 <clipPath id="clip-conus"><rect x="28" y="58" width="744" height="525"/></clipPath>
 <clipPath id="clip-eurasia"><rect x="798" y="55" width="374" height="155"/></clipPath>

@@ -36,11 +36,26 @@
       --header-top: #004385;
       --header-mid: #003366;
       --header-bottom: #002A50;
+      --header-text: #FFFFFF;
+      --header-title: #FFFFFF;
+      --header-title-shadow: rgba(0, 0, 0, 0.35);
+      --header-edge-accent: transparent;
       --panel-top: #003F7D;
+      --panel-bottom: #003366;
+      --panel-rule: #002A50;
+      --panel-text: #FFFFFF;
       --control-top: #FFFFFF;
       --control-bottom: #F3F6FA;
       --button-top: #004385;
+      --button-bottom: #003366;
       --button-hover-top: #D8223F;
+      --button-hover-bottom: #C01933;
+      --button-text: #FFFFFF;
+      --toggle-text: #FFFFFF;
+      --toggle-active-bg: #FFFFFF;
+      --toggle-active-text: #003366;
+      --table-head-bg: #003366;
+      --table-head-text: #FFFFFF;
       --brand-meta: #DCE7F3;
       --panel-legend: #E2ECF7;
       --map-bg: #E9EFF5;
@@ -62,12 +77,12 @@
     :root[data-airline="NW"] {
       --delta-blue: #1C1F24;
       --delta-dark-blue: #1C1F24;
-      --delta-light-blue: #8A8F94;
+      --delta-light-blue: #B1B4B6;
       --delta-red: #E31836;
       --delta-red-dark: #A61228;
       --delta-green: #008A4B;
       --delta-orange: #F2B705;
-      --delta-yellow: #F2B705;
+      --delta-yellow: #FFFFFF;
       --delta-purple: #8A8F94;
 
       --page-bg: #B1B4B6;
@@ -79,27 +94,42 @@
       --row-hover: #B1B4B6;
       --text-main: #1C1F24;
       --text-muted: #8A8F94;
-      --header-top: #E31836;
-      --header-mid: #E31836;
-      --header-bottom: #E31836;
-      --panel-top: #E31836;
+      --header-top: #F4F5F6;
+      --header-mid: #FFFFFF;
+      --header-bottom: #B1B4B6;
+      --header-text: #1C1F24;
+      --header-title: #1C1F24;
+      --header-title-shadow: none;
+      --header-edge-accent: #E31836;
+      --panel-top: #B1B4B6;
+      --panel-bottom: #B1B4B6;
+      --panel-rule: #E31836;
+      --panel-text: #1C1F24;
       --control-top: #FFFFFF;
       --control-bottom: #F4F5F6;
-      --button-top: #1C1F24;
-      --button-hover-top: #E31836;
-      --brand-meta: #F4F5F6;
-      --panel-legend: #FFFFFF;
-      --map-bg: #B1B4B6;
+      --button-top: #E31836;
+      --button-bottom: #E31836;
+      --button-hover-top: #A61228;
+      --button-hover-bottom: #A61228;
+      --button-text: #FFFFFF;
+      --toggle-text: #1C1F24;
+      --toggle-active-bg: #E31836;
+      --toggle-active-text: #FFFFFF;
+      --table-head-bg: #B1B4B6;
+      --table-head-text: #1C1F24;
+      --brand-meta: #1C1F24;
+      --panel-legend: #1C1F24;
+      --map-bg: #F4F5F6;
       --map-route: #E31836;
-      --map-route-inter: #8A8F94;
+      --map-route-inter: #B1B4B6;
       --map-label: #1C1F24;
       --map-node: #FFFFFF;
       --map-badge-bg: #F4F5F6;
       --map-badge-border: #8A8F94;
       --map-row-border: #B1B4B6;
-      --toggle-bg: rgba(0, 0, 0, 0.3);
-      --toggle-border: rgba(244, 245, 246, 0.55);
-      --header-shadow: rgba(28, 31, 36, 0.3);
+      --toggle-bg: #B1B4B6;
+      --toggle-border: #8A8F94;
+      --header-shadow: rgba(28, 31, 36, 0.12);
       --panel-shadow: rgba(28, 31, 36, 0.15);
       --tooltip-bg: rgba(28, 31, 36, 0.96);
       --font-ui: 'Open Sans', Arial, sans-serif;
@@ -120,9 +150,9 @@
 
     .site-header {
       background: linear-gradient(180deg, var(--header-top) 0%, var(--header-mid) 48%, var(--header-bottom) 100%);
-      color: #FFFFFF;
+      color: var(--header-text);
       border-bottom: 3px solid var(--delta-red);
-      box-shadow: 0 2px 8px var(--header-shadow);
+      box-shadow: inset -8px 0 var(--header-edge-accent), 0 2px 8px var(--header-shadow);
       padding: 13px 16px;
     }
 
@@ -142,8 +172,8 @@
       font-weight: 700;
       letter-spacing: 0.04em;
       text-transform: uppercase;
-      color: #FFFFFF;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+      color: var(--header-title);
+      text-shadow: 0 1px 2px var(--header-title-shadow);
       display: flex;
       align-items: center;
       gap: 10px;
@@ -179,7 +209,7 @@
 
     .airline-toggle button {
       padding: 6px 10px;
-      color: #FFFFFF;
+      color: var(--toggle-text);
       background: transparent;
       border: 0;
       border-radius: 3px;
@@ -190,8 +220,8 @@
     }
 
     .airline-toggle button[aria-pressed="true"] {
-      color: var(--delta-blue);
-      background: #FFFFFF;
+      color: var(--toggle-active-text);
+      background: var(--toggle-active-bg);
     }
 
     .airline-toggle button:disabled {
@@ -217,14 +247,14 @@
     }
 
     .panel-header {
-      background: linear-gradient(180deg, var(--panel-top) 0%, var(--delta-blue) 100%);
-      color: #FFFFFF;
+      background: linear-gradient(180deg, var(--panel-top) 0%, var(--panel-bottom) 100%);
+      color: var(--panel-text);
       padding: 8px 14px;
       font-size: 0.82rem;
       font-weight: 700;
       letter-spacing: 0.04em;
       text-transform: uppercase;
-      border-bottom: 2px solid var(--delta-dark-blue);
+      border-bottom: 2px solid var(--panel-rule);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -321,8 +351,8 @@
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      color: #FFFFFF;
-      background: linear-gradient(180deg, var(--button-top) 0%, var(--delta-blue) 100%);
+      color: var(--button-text);
+      background: linear-gradient(180deg, var(--button-top) 0%, var(--button-bottom) 100%);
       border: 1px solid var(--delta-dark-blue);
       border-radius: 4px;
       box-shadow: 0 1px 2px rgba(0, 42, 80, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.2);
@@ -331,7 +361,7 @@
 
     .btn-clear:hover,
     .btn-clear:focus-visible {
-      background: linear-gradient(180deg, var(--button-hover-top) 0%, var(--delta-red) 100%);
+      background: linear-gradient(180deg, var(--button-hover-top) 0%, var(--button-hover-bottom) 100%);
       border-color: var(--delta-red-dark);
       outline: none;
     }
@@ -435,8 +465,8 @@
     }
 
     table.route-table thead th {
-      background: var(--delta-blue);
-      color: #FFFFFF;
+      background: var(--table-head-bg);
+      color: var(--table-head-text);
       text-align: left;
       padding: 8px 14px;
       font-size: 0.75rem;

@@ -20,4 +20,5 @@ GeoJSON and run:
 
 ```sh
 python3 scripts/build-map-land.py ne_50m_admin_0_countries.geojson
+python3 scripts/build-map-land.py ne_50m_admin_0_countries.geojson source/map-land-northwest.svg --palette northwest
 ```

@@ -200,12 +200,12 @@ def geometry_paths(geometry, region):
 def build_map(geojson, palette):
     if palette == "northwest":
         colors = {
-            "background": "#B1B4B6",
-            "panel": "#B1B4B6",
+            "background": "#F4F5F6",
+            "panel": "#FFFFFF",
             "panel_stroke": "#8A8F94",
-            "land": "#A4A7AA",
+            "land": "#B1B4B6",
             "land_stroke": "#8A8F94",
-            "graticule": "#8A8F94",
+            "graticule": "#B1B4B6",
             "label": "#1C1F24",
         }
     else:
