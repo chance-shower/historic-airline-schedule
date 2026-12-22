@@ -32,7 +32,6 @@
   --header-text: #FFFFFF;
   --header-title: #FFFFFF;
   --header-title-shadow: rgba(0, 0, 0, 0.35);
-  --header-edge-accent: transparent;
   --panel-top: #003F7D;
   --panel-bottom: #003366;
   --panel-rule: #002A50;
@@ -61,7 +60,6 @@
   --map-row-border: #E2E8F0;
   --toggle-bg: rgba(0, 0, 0, 0.18);
   --toggle-border: rgba(255, 255, 255, 0.35);
-  --header-shadow: rgba(0, 42, 80, 0.25);
   --panel-shadow: rgba(0, 42, 80, 0.11);
   --tooltip-bg: rgba(0, 42, 80, 0.95);
   --font-ui: Verdana, Geneva, sans-serif;
@@ -93,7 +91,6 @@
   --header-text: #1C1F24;
   --header-title: #1C1F24;
   --header-title-shadow: none;
-  --header-edge-accent: #E31836;
   --panel-top: #B1B4B6;
   --panel-bottom: #B1B4B6;
   --panel-rule: #E31836;
@@ -122,7 +119,6 @@
   --map-row-border: #B1B4B6;
   --toggle-bg: #B1B4B6;
   --toggle-border: #8A8F94;
-  --header-shadow: rgba(28, 31, 36, 0.12);
   --panel-shadow: rgba(28, 31, 36, 0.15);
   --tooltip-bg: rgba(28, 31, 36, 0.96);
   --font-ui: 'Open Sans', Arial, sans-serif;
@@ -145,7 +141,6 @@ body {
   background: linear-gradient(180deg, var(--header-top) 0%, var(--header-mid) 48%, var(--header-bottom) 100%);
   color: var(--header-text);
   border-bottom: 3px solid var(--delta-red);
-  box-shadow: inset -8px 0 var(--header-edge-accent), 0 2px 8px var(--header-shadow);
   padding: 13px 16px;
 }
 
