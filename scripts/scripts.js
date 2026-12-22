@@ -33,7 +33,7 @@ const headerMeta = document.getElementById('headerMeta');
       const origin = flight.FROM.toUpperCase();
       const destination = flight.TO.toUpperCase();
       if (scheduledPairs.has(JSON.stringify([destination, origin]))) return [flight];
-      return [flight, { ...flight, FROM: flight.TO, TO: flight.FROM }];
+      return [flight, { ...flight, FROM: flight.TO, TO: flight.FROM, inferredReciprocal: true }];
     });
     const routesByKey = new Map();
     reciprocalSchedule.forEach((flight) => {
@@ -49,6 +49,7 @@ const headerMeta = document.getElementById('headerMeta');
           destination,
           family,
           flights: 0,
+          flightDetails: [],
           aircraftTypes: new Set(),
           flightTimes: new Map(),
           distances: new Map()
@@ -57,6 +58,14 @@ const headerMeta = document.getElementById('headerMeta');
       }
       route.flights += 1;
       route.aircraftTypes.add(aircraftType);
+      if (!flight.inferredReciprocal) {
+        route.flightDetails.push({
+          flightNumber: flight.FLT,
+          departure: flight.DEP,
+          arrival: flight.ARR,
+          aircraftType
+        });
+      }
       const flightTime = flight.FLTTIME;
       route.flightTimes.set(flightTime, (route.flightTimes.get(flightTime) || 0) + 1);
       route.distances.set(flight.DIST, (route.distances.get(flight.DIST) || 0) + 1);
@@ -221,6 +230,14 @@ const headerMeta = document.getElementById('headerMeta');
     return `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
   }
 
+  function formatScheduleTime(value) {
+    const time = String(value ?? '');
+    const match = time.match(/^(\d{1,4})(.*)$/);
+    if (!match) return time || '—';
+    const digits = match[1].padStart(4, '0');
+    return `${digits.slice(0, 2)}:${digits.slice(2)}${match[2]}`;
+  }
+
   function populateControls() {
     familySelect.innerHTML = '';
     const allOpt = document.createElement('option');
@@ -355,11 +372,6 @@ const headerMeta = document.getElementById('headerMeta');
         showTooltip(e, `${code} &bull; ${count} route entries`);
       });
       circle.addEventListener('mouseleave', hideTooltip);
-      circle.addEventListener('click', () => {
-        state.origin = code;
-        airportInput.value = code;
-        render();
-      });
       nodesFrag.appendChild(circle);
       if (code === origin) {
         const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
@@ -379,7 +391,7 @@ const headerMeta = document.getElementById('headerMeta');
       ? `Routes to ${origin} (${famLabel})`
       : `All Routes (${famLabel})`;
     const totalFlights = outbound.reduce((sum, route) => sum + route.flights, 0);
-    routeListMeta.textContent = `${outbound.length} entries \u2022 ${totalFlights.toLocaleString()} flights`;
+    routeListMeta.textContent = `${outbound.length} entries \u2022 ${totalFlights.toLocaleString()} flights \u2022 Select a route to view flights`;
 
     routeTableBody.innerHTML = '';
     if (!outbound.length) {
@@ -394,9 +406,16 @@ const headerMeta = document.getElementById('headerMeta');
     }
 
     const rowsFrag = document.createDocumentFragment();
-    outbound.forEach((route) => {
+    outbound.forEach((route, index) => {
       const tr = document.createElement('tr');
+      tr.className = `route-entry-row${index % 2 ? ' route-row-alt' : ''}`;
       tr.tabIndex = 0;
+      tr.setAttribute('aria-expanded', 'false');
+      tr.setAttribute('aria-controls', `flight-details-${index}`);
+      tr.setAttribute(
+        'aria-label',
+        `${route.origin} to ${route.destination}, ${route.family}, ${route.flights} flights`
+      );
 
       const tdDest = document.createElement('td');
       tdDest.className = 'dest-code';
@@ -424,20 +443,66 @@ const headerMeta = document.getElementById('headerMeta');
       tdFlights.textContent = route.flights.toLocaleString();
 
       tr.append(tdDest, tdFam, tdTypes, tdFlightTime, tdDistance, tdFlights);
-      const switchOrigin = () => {
-        state.origin = route.destination;
-        airportInput.value = route.destination;
-        render();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+      const detailsRow = document.createElement('tr');
+      detailsRow.className = 'flight-details-row';
+      detailsRow.hidden = true;
+      detailsRow.id = `flight-details-${index}`;
+      const detailsCell = document.createElement('td');
+      detailsCell.colSpan = 6;
+
+      detailsRow.appendChild(detailsCell);
+      const populateDetails = () => {
+        if (detailsCell.firstChild) return;
+        if (!route.flightDetails.length) {
+          const note = document.createElement('p');
+          note.className = 'inferred-route-note';
+          note.textContent = 'This reciprocal route is inferred; no individual flights are scheduled in this direction.';
+          detailsCell.appendChild(note);
+          return;
+        }
+
+        const detailTable = document.createElement('table');
+        detailTable.className = 'flight-details-table';
+        detailTable.setAttribute('aria-label', `Scheduled flights from ${route.origin} to ${route.destination}`);
+        const detailHead = document.createElement('thead');
+        const detailHeadRow = document.createElement('tr');
+        ['Flight Number', 'Departure', 'Arrival', 'Aircraft Type'].forEach((label) => {
+          const th = document.createElement('th');
+          th.textContent = label;
+          detailHeadRow.appendChild(th);
+        });
+        detailHead.appendChild(detailHeadRow);
+        detailTable.appendChild(detailHead);
+
+        const detailBody = document.createElement('tbody');
+        route.flightDetails.forEach((flight) => {
+          const flightRow = document.createElement('tr');
+          [flight.flightNumber, formatScheduleTime(flight.departure), formatScheduleTime(flight.arrival), flight.aircraftType]
+            .forEach((value) => {
+              const cell = document.createElement('td');
+              cell.textContent = value || '—';
+              flightRow.appendChild(cell);
+            });
+          detailBody.appendChild(flightRow);
+        });
+        detailTable.appendChild(detailBody);
+        detailsCell.appendChild(detailTable);
       };
-      tr.addEventListener('click', switchOrigin);
+      const toggleDetails = () => {
+        const expanded = tr.getAttribute('aria-expanded') === 'true';
+        if (!expanded) populateDetails();
+        tr.setAttribute('aria-expanded', String(!expanded));
+        detailsRow.hidden = expanded;
+      };
+      tr.addEventListener('click', toggleDetails);
       tr.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          switchOrigin();
+          toggleDetails();
         }
       });
       rowsFrag.appendChild(tr);
+      rowsFrag.appendChild(detailsRow);
     });
     routeTableBody.appendChild(rowsFrag);
   }

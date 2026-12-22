@@ -409,7 +409,7 @@ input[type="text"] {
   fill: var(--map-node);
   stroke: var(--delta-dark-blue);
   stroke-width: 1.1;
-  cursor: pointer;
+  cursor: default;
 }
 
 .airport-node.dest {
@@ -470,37 +470,76 @@ table.route-table tbody td.num {
   font-variant-numeric: tabular-nums;
 }
 
-table.route-table tbody tr {
+table.route-table > tbody > tr.route-entry-row {
   background: var(--panel-bg);
   border-bottom: 1px solid var(--map-row-border);
   border-left: 3px solid transparent;
   cursor: pointer;
 }
 
-table.route-table tbody tr:nth-child(even) {
+table.route-table > tbody > tr.route-entry-row.route-row-alt {
   background: var(--row-alt);
 }
 
-table.route-table tbody tr:hover,
-table.route-table tbody tr:focus-visible {
+table.route-table > tbody > tr.route-entry-row:hover,
+table.route-table > tbody > tr.route-entry-row:focus-visible {
   background: var(--row-hover);
   border-left-color: var(--delta-red);
   outline: none;
 }
 
-table.route-table tbody td {
+table.route-table > tbody > tr > td {
   padding: 8px 14px;
   color: var(--text-main);
 }
 
-table.route-table tbody td.dest-code {
+table.route-table > tbody > tr > td.dest-code {
   font-weight: 700;
   color: var(--delta-blue);
   letter-spacing: 0.04em;
 }
 
-table.route-table tbody tr:hover td.dest-code {
+table.route-table > tbody > tr.route-entry-row:hover > td.dest-code {
   color: var(--delta-red);
+}
+
+table.route-table > tbody > tr.flight-details-row > td {
+  padding: 0 !important;
+  background: var(--panel-bg);
+}
+
+.flight-details-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.route-table .flight-details-table th,
+.route-table .flight-details-table td {
+  padding: 7px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--map-row-border);
+}
+
+.route-table .flight-details-table th {
+  color: var(--table-head-text);
+  background: var(--table-head-bg);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.flight-details-table td:nth-child(2),
+.flight-details-table td:nth-child(3) {
+  font-variant-numeric: tabular-nums;
+}
+
+.inferred-route-note {
+  margin: 0;
+  padding: 12px 14px;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-style: italic;
 }
 
 .family-badge {
