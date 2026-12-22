@@ -262,41 +262,52 @@
     .map-stage {
       position: relative;
       width: 100%;
-      background: radial-gradient(circle at 50% 35%, #003E7A 0%, var(--delta-blue) 58%, var(--delta-dark-blue) 100%);
-      overflow: hidden;
+      background: #E9EFF5;
+      overflow-x: auto;
     }
 
     .map-stage svg {
       display: block;
       width: 100%;
+      min-width: 760px;
       height: auto;
-      max-height: 460px;
-    }
-
-    .map-grid {
-      stroke: rgba(119, 153, 204, 0.22);
-      stroke-width: 0.75;
-      stroke-dasharray: 3 4;
-    }
-
-    .map-land {
-      fill: rgba(119, 153, 204, 0.22);
-      stroke: rgba(119, 153, 204, 0.62);
-      stroke-width: 1;
     }
 
     .route-arc {
       fill: none;
-      stroke: var(--delta-light-blue);
-      stroke-width: 1.25;
-      stroke-opacity: 0.42;
+      stroke: #52789A;
+      stroke-width: 1.4;
+      stroke-opacity: 0.58;
       pointer-events: none;
     }
 
     .route-arc.active {
       stroke: var(--delta-red);
-      stroke-width: 2.2;
-      stroke-opacity: 0.92;
+      stroke-width: 2;
+      stroke-opacity: 0.88;
+    }
+
+    .route-arc.inter-region {
+      stroke-dasharray: 5 4;
+      stroke: #71879B;
+      stroke-width: 1;
+      stroke-opacity: 0.3;
+    }
+
+    .map-legend-line {
+      display: inline-block;
+      width: 14px;
+      border-top: 2px dashed #DCE7F3;
+    }
+
+    .map-airport-label {
+      fill: #173A5E;
+      font: 700 10px var(--font-ui);
+      paint-order: stroke;
+      stroke: #FFFFFF;
+      stroke-linejoin: round;
+      stroke-width: 3px;
+      pointer-events: none;
     }
 
     .airport-node {
@@ -458,6 +469,7 @@
           <span class="legend-item"><span class="legend-dot" style="background:#C01933;"></span>Origin</span>
           <span class="legend-item"><span class="legend-dot" style="background:#D7C700;"></span>Destination</span>
           <span class="legend-item"><span class="legend-dot" style="background:#7799CC;"></span>Network</span>
+          <span class="legend-item"><span class="map-legend-line"></span>Between insets</span>
         </span>
       </div>
 
@@ -468,7 +480,7 @@
         </div>
 
         <div class="control-group compact">
-          <label for="airportInput">Origin Airport (3-Letter Code)</label>
+          <label for="airportInput">Airport (3-Letter Code)</label>
           <input id="airportInput" type="text" maxlength="3" placeholder="e.g. ATL" list="airportDatalist" autocomplete="off" />
           <datalist id="airportDatalist"></datalist>
         </div>
@@ -477,30 +489,15 @@
       </div>
 
       <div class="map-stage" id="mapStage">
-        <svg id="routeMapSvg" viewBox="0 0 1000 500" role="img" aria-label="Interactive airline route network map">
-          <g id="mapGridLayer">
-            <line class="map-grid" x1="0" y1="100" x2="1000" y2="100" />
-            <line class="map-grid" x1="0" y1="200" x2="1000" y2="200" />
-            <line class="map-grid" x1="0" y1="300" x2="1000" y2="300" />
-            <line class="map-grid" x1="0" y1="400" x2="1000" y2="400" />
-            <line class="map-grid" x1="200" y1="0" x2="200" y2="500" />
-            <line class="map-grid" x1="400" y1="0" x2="400" y2="500" />
-            <line class="map-grid" x1="600" y1="0" x2="600" y2="500" />
-            <line class="map-grid" x1="800" y1="0" x2="800" y2="500" />
-          </g>
-          <g id="mapLandLayer">
-            <!-- North & Central America -->
-            <path class="map-land" d="M 45,55 L 185,35 L 330,45 L 370,95 L 315,155 L 345,215 L 315,245 L 265,242 L 225,285 L 260,335 L 295,355 L 275,372 L 210,322 L 155,285 L 95,245 L 55,175 L 38,110 Z" />
-            <!-- Caribbean / Antilles -->
-            <path class="map-land" d="M 278,312 L 325,310 L 345,326 L 315,334 L 278,325 Z" />
-            <!-- South America -->
-            <path class="map-land" d="M 295,358 L 355,362 L 410,395 L 395,455 L 350,496 L 322,492 L 318,430 L 292,382 Z" />
-            <!-- Europe -->
-            <path class="map-land" d="M 472,72 L 560,65 L 615,92 L 598,148 L 545,162 L 485,148 L 468,112 Z" />
-            <!-- East Asia & Pacific -->
-            <path class="map-land" d="M 745,88 L 885,78 L 955,122 L 945,205 L 885,248 L 815,232 L 762,188 L 742,135 Z" />
-            <path class="map-land" d="M 888,285 L 962,295 L 972,368 L 912,385 L 876,342 Z" />
-          </g>
+        <svg id="routeMapSvg" viewBox="0 0 1200 620" role="img" aria-label="Interactive airline route network map">
+          <defs>
+            <clipPath id="clip-conus"><rect x="28" y="58" width="744" height="525" /></clipPath>
+            <clipPath id="clip-eurasia"><rect x="798" y="55" width="374" height="155" /></clipPath>
+            <clipPath id="clip-alaska"><rect x="798" y="267" width="374" height="111" /></clipPath>
+            <clipPath id="clip-hawaii"><rect x="798" y="432" width="164" height="145" /></clipPath>
+            <clipPath id="clip-south-america"><rect x="998" y="432" width="174" height="145" /></clipPath>
+          </defs>
+          <image href="./source/map-land.svg" x="0" y="0" width="1200" height="620" aria-hidden="true" />
           <g id="mapArcsLayer"></g>
           <g id="mapNodesLayer"></g>
         </svg>
@@ -614,31 +611,49 @@
         const airports = Array.from(new Set([
           ...dictionary.airports.map((code) => code.toUpperCase()),
           ...schedule.flatMap((flight) => [flight.FROM.toUpperCase(), flight.TO.toUpperCase()])
-        ])).sort();
+        ])).filter((code) => dictionary.coordinates[code]).sort();
         const families = dictionary.families.map(([family]) => family);
         if (routes.some((route) => route.family === 'Undefined') && !families.includes('Undefined')) {
           families.push('Undefined');
         }
-        return { families, airports, routes };
+        return { families, airports, routes, coordinates: dictionary.coordinates };
       }
 
       let DATA = buildData(initialSchedule);
       let activeAirline = 'DL';
 
-      const HUB_COORDS = {
-        ATL: [33.64, -84.43], DTW: [42.21, -83.35], MSP: [44.88, -93.22],
-        SLC: [40.79, -111.98], MEM: [35.04, -89.98], CVG: [39.05, -84.67],
-        LAX: [33.94, -118.41], SFO: [37.62, -122.38], SEA: [47.45, -122.31],
-        BOS: [42.36, -71.01], JFK: [40.64, -73.78], LGA: [40.78, -73.87],
-        EWR: [40.69, -74.17], DCA: [38.85, -77.04], IAD: [38.94, -77.46],
-        ORD: [41.98, -87.90], DFW: [32.90, -97.04], DEN: [39.86, -104.67],
-        PHX: [33.43, -112.01], LAS: [36.08, -115.15], MCO: [28.43, -81.31],
-        MIA: [25.79, -80.29], FLL: [26.07, -80.15], TPA: [27.98, -82.53],
-        AMS: [52.31, 4.76],   ANC: [61.17, -150.00], HNL: [21.32, -157.92],
-        GUM: [13.48, 144.80], NRT: [35.76, 140.39], ICN: [37.46, 126.44],
-        PVG: [31.14, 121.81], PEK: [40.08, 116.58], MEX: [19.44, -99.07],
-        CUN: [21.04, -86.87], SJU: [18.44, -66.00], YYZ: [43.68, -79.63]
-      };
+      const MAP_REGIONS = [
+        {
+          id: 'conus',
+          extent: [-135, -45, 5, 65],
+          viewport: [28, 58, 744, 525],
+          projection: { type: 'albers', lon0: -96, lat0: 23, standard1: 29.5, standard2: 45.5 }
+        },
+        {
+          id: 'eurasia',
+          extent: [-25, 180, -28, 75],
+          viewport: [798, 55, 374, 155],
+          projection: { type: 'equirectangular' }
+        },
+        {
+          id: 'alaska',
+          extent: [-195, -125, 48, 74],
+          viewport: [798, 267, 374, 111],
+          projection: { type: 'equirectangular' }
+        },
+        {
+          id: 'hawaii',
+          extent: [-162, -154, 18, 24],
+          viewport: [798, 432, 164, 145],
+          projection: { type: 'equirectangular' }
+        },
+        {
+          id: 'south-america',
+          extent: [-85, -30, -60, 15],
+          viewport: [998, 432, 174, 145],
+          projection: { type: 'albers', lon0: -60, lat0: -30, standard1: -5, standard2: -42 }
+        }
+      ];
 
       const familySelect = document.getElementById('familySelect');
       const airportInput = document.getElementById('airportInput');
@@ -661,34 +676,81 @@
         origin: 'ATL'
       };
 
-      function hashCode(str) {
-        let h = 2166136261;
-        for (let i = 0; i < str.length; i++) {
-          h ^= str.charCodeAt(i);
-          h = Math.imul(h, 16777619);
+      function projectRaw(lon, lat, projection) {
+        if (projection.type === 'equirectangular') return [lon, lat];
+
+        const toRadians = (degrees) => degrees * Math.PI / 180;
+        const phi = toRadians(lat);
+        const phi1 = toRadians(projection.standard1);
+        const phi2 = toRadians(projection.standard2);
+        const n = (Math.sin(phi1) + Math.sin(phi2)) / 2;
+        const c = Math.cos(phi1) ** 2 + 2 * n * Math.sin(phi1);
+        const rho = Math.sqrt(Math.max(0, c - 2 * n * Math.sin(phi))) / n;
+        const rho0 = Math.sqrt(c - 2 * n * Math.sin(toRadians(projection.lat0))) / n;
+        const theta = n * (toRadians(lon) - toRadians(projection.lon0));
+        return [rho * Math.sin(theta), rho0 - rho * Math.cos(theta)];
+      }
+
+      function getProjectedBounds(region) {
+        const [west, east, south, north] = region.extent;
+        const points = [];
+        for (let step = 0; step <= 128; step++) {
+          const fraction = step / 128;
+          const lon = west + (east - west) * fraction;
+          const lat = south + (north - south) * fraction;
+          points.push(
+            projectRaw(lon, south, region.projection),
+            projectRaw(lon, north, region.projection),
+            projectRaw(west, lat, region.projection),
+            projectRaw(east, lat, region.projection)
+          );
         }
-        return h >>> 0;
+        return {
+          minX: Math.min(...points.map(([x]) => x)),
+          maxX: Math.max(...points.map(([x]) => x)),
+          minY: Math.min(...points.map(([, y]) => y)),
+          maxY: Math.max(...points.map(([, y]) => y))
+        };
+      }
+
+      MAP_REGIONS.forEach((region) => {
+        region.projectedBounds = getProjectedBounds(region);
+      });
+
+      function project(lat, longitude) {
+        for (const region of MAP_REGIONS) {
+          const [west, east, south, north] = region.extent;
+          const center = (west + east) / 2;
+          let lon = longitude;
+          while (lon - center > 180) lon -= 360;
+          while (lon - center < -180) lon += 360;
+          if (lon < west || lon > east || lat < south || lat > north) continue;
+
+          const [rawX, rawY] = projectRaw(lon, lat, region.projection);
+          const { minX, maxX, minY, maxY } = region.projectedBounds;
+          const [x, y, width, height] = region.viewport;
+          const scale = Math.min(width / (maxX - minX), height / (maxY - minY));
+          const offsetX = x + (width - (maxX - minX) * scale) / 2;
+          const offsetY = y + (height - (maxY - minY) * scale) / 2;
+          return {
+            x: offsetX + (rawX - minX) * scale,
+            y: offsetY + (maxY - rawY) * scale,
+            region: region.id
+          };
+        }
+        return null;
       }
 
       function getCoords(code) {
-        if (HUB_COORDS[code]) return HUB_COORDS[code];
-        const h = hashCode(code);
-        const lat = 24 + (h % 2600) / 100;
-        const lon = -124 + ((h >>> 8) % 5600) / 100;
-        return [lat, lon];
-      }
-
-      function project(lat, lon) {
-        const x = ((lon + 175) / 350) * 1000;
-        const y = ((72 - lat) / 92) * 500;
-        return [Math.max(20, Math.min(980, x)), Math.max(18, Math.min(482, y))];
+        const coordinates = DATA.coordinates[code];
+        return coordinates ? project(coordinates[0], coordinates[1]) : null;
       }
 
       function buildArcPath(x1, y1, x2, y2) {
         const dx = x2 - x1;
         const dy = y2 - y1;
         const dist = Math.hypot(dx, dy);
-        const lift = Math.min(95, dist * 0.22);
+        const lift = Math.min(42, dist * 0.18);
         const mx = (x1 + x2) / 2;
         const my = (y1 + y2) / 2 - lift;
         return `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
@@ -734,7 +796,7 @@
 
       function showTooltip(evt, html) {
         const rect = mapStage.getBoundingClientRect();
-        const x = evt.clientX - rect.left + 12;
+        const x = evt.clientX - rect.left + mapStage.scrollLeft + 12;
         const y = evt.clientY - rect.top - 28;
         tooltip.innerHTML = html;
         tooltip.style.left = `${Math.max(8, Math.min(rect.width - 180, x))}px`;
@@ -755,8 +817,9 @@
           .sort((a, b) => a.destination.localeCompare(b.destination) || a.family.localeCompare(b.family));
 
         const destSet = new Set(outbound.map((route) => route.destination));
+        const activeRoutes = origin ? outbound : filtered;
         const activeCodes = new Set();
-        filtered.forEach((route) => {
+        activeRoutes.forEach((route) => {
           activeCodes.add(route.origin);
           activeCodes.add(route.destination);
         });
@@ -764,20 +827,31 @@
         // Render arcs
         const arcsFrag = document.createDocumentFragment();
         const mapRoutes = Array.from(new Map(
-          filtered.map((route) => [`${route.origin}|${route.destination}`, route])
+          activeRoutes.map((route) => [`${route.origin}|${route.destination}`, route])
         ).values());
         const sampleArcs = origin
-          ? mapRoutes.filter((route) => route.origin === origin)
+          ? mapRoutes
           : mapRoutes.filter((_, idx) => idx % 4 === 0);
 
         sampleArcs.forEach((route) => {
-          const [lat1, lon1] = getCoords(route.origin);
-          const [lat2, lon2] = getCoords(route.destination);
-          const [x1, y1] = project(lat1, lon1);
-          const [x2, y2] = project(lat2, lon2);
+          const start = getCoords(route.origin);
+          const end = getCoords(route.destination);
+          if (!start || !end) return;
           const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-          path.setAttribute('d', buildArcPath(x1, y1, x2, y2));
-          path.setAttribute('class', origin && route.origin === origin ? 'route-arc active' : 'route-arc');
+          const sameRegion = start.region === end.region;
+          path.setAttribute(
+            'd',
+            sameRegion
+              ? buildArcPath(start.x, start.y, end.x, end.y)
+              : `M ${start.x.toFixed(1)} ${start.y.toFixed(1)} L ${end.x.toFixed(1)} ${end.y.toFixed(1)}`
+          );
+          path.setAttribute(
+            'class',
+            sameRegion
+              ? `route-arc${origin ? ' active' : ''}`
+              : 'route-arc inter-region'
+          );
+          if (sameRegion) path.setAttribute('clip-path', `url(#clip-${start.region})`);
           arcsFrag.appendChild(path);
         });
         arcsLayer.innerHTML = '';
@@ -786,11 +860,11 @@
         // Render nodes
         const nodesFrag = document.createDocumentFragment();
         activeCodes.forEach((code) => {
-          const [lat, lon] = getCoords(code);
-          const [x, y] = project(lat, lon);
+          const point = getCoords(code);
+          if (!point) return;
           const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-          circle.setAttribute('cx', x.toFixed(1));
-          circle.setAttribute('cy', y.toFixed(1));
+          circle.setAttribute('cx', point.x.toFixed(1));
+          circle.setAttribute('cy', point.y.toFixed(1));
           let cls = 'airport-node';
           let radius = 3.2;
           if (code === origin) {
@@ -804,11 +878,11 @@
           circle.setAttribute('class', cls);
           circle.addEventListener('mouseenter', (e) => {
             const count = filtered.filter((route) => route.origin === code).length;
-            showTooltip(e, `${code} &bull; ${count} outbound`);
+            showTooltip(e, `${code} &bull; ${count} route entries`);
           });
           circle.addEventListener('mousemove', (e) => {
             const count = filtered.filter((route) => route.origin === code).length;
-            showTooltip(e, `${code} &bull; ${count} outbound`);
+            showTooltip(e, `${code} &bull; ${count} route entries`);
           });
           circle.addEventListener('mouseleave', hideTooltip);
           circle.addEventListener('click', () => {
@@ -817,6 +891,14 @@
             render();
           });
           nodesFrag.appendChild(circle);
+          if (code === origin) {
+            const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            label.setAttribute('x', (point.x + 7).toFixed(1));
+            label.setAttribute('y', (point.y - 6).toFixed(1));
+            label.setAttribute('class', 'map-airport-label');
+            label.textContent = code;
+            nodesFrag.appendChild(label);
+          }
         });
         nodesLayer.innerHTML = '';
         nodesLayer.appendChild(nodesFrag);
