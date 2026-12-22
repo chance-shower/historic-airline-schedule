@@ -25,6 +25,70 @@
       --row-hover: #EAF0F8;
       --text-main: #1E293B;
       --text-muted: #52637A;
+      --header-top: #004385;
+      --panel-top: #003F7D;
+      --control-top: #FFFFFF;
+      --control-bottom: #F3F6FA;
+      --button-top: #004385;
+      --button-hover-top: #D8223F;
+      --brand-meta: #DCE7F3;
+      --panel-legend: #E2ECF7;
+      --map-bg: #E9EFF5;
+      --map-route: #52789A;
+      --map-route-inter: #71879B;
+      --map-label: #173A5E;
+      --map-node: #FFFFFF;
+      --map-badge-bg: #E8EEF6;
+      --map-badge-border: #C5D2E3;
+      --map-row-border: #E2E8F0;
+      --toggle-bg: rgba(0, 0, 0, 0.18);
+      --toggle-border: rgba(255, 255, 255, 0.35);
+      --header-shadow: rgba(0, 42, 80, 0.25);
+      --panel-shadow: rgba(0, 42, 80, 0.11);
+      --tooltip-bg: rgba(0, 42, 80, 0.95);
+    }
+
+    :root[data-airline="NW"] {
+      --delta-blue: #1C1F24;
+      --delta-dark-blue: #1C1F24;
+      --delta-light-blue: #8A8F94;
+      --delta-red: #E31836;
+      --delta-red-dark: #A61228;
+      --delta-green: #008A4B;
+      --delta-orange: #F2B705;
+      --delta-yellow: #F2B705;
+      --delta-purple: #8A8F94;
+
+      --page-bg: #B1B4B6;
+      --page-bg-top: #F4F5F6;
+      --panel-bg: #FFFFFF;
+      --border-panel: #8A8F94;
+      --border-input: #8A8F94;
+      --row-alt: #F4F5F6;
+      --row-hover: #B1B4B6;
+      --text-main: #1C1F24;
+      --text-muted: #8A8F94;
+      --header-top: #1C1F24;
+      --panel-top: #E31836;
+      --control-top: #FFFFFF;
+      --control-bottom: #F4F5F6;
+      --button-top: #1C1F24;
+      --button-hover-top: #E31836;
+      --brand-meta: #F4F5F6;
+      --panel-legend: #FFFFFF;
+      --map-bg: #B1B4B6;
+      --map-route: #8A8F94;
+      --map-route-inter: #8A8F94;
+      --map-label: #1C1F24;
+      --map-node: #FFFFFF;
+      --map-badge-bg: #F4F5F6;
+      --map-badge-border: #8A8F94;
+      --map-row-border: #B1B4B6;
+      --toggle-bg: rgba(0, 0, 0, 0.3);
+      --toggle-border: rgba(244, 245, 246, 0.55);
+      --header-shadow: rgba(28, 31, 36, 0.3);
+      --panel-shadow: rgba(28, 31, 36, 0.15);
+      --tooltip-bg: rgba(28, 31, 36, 0.96);
       --font-ui: 'Segoe UI', 'Trebuchet MS', Arial, Helvetica, sans-serif;
     }
 
@@ -42,10 +106,10 @@
     }
 
     .site-header {
-      background: linear-gradient(180deg, #004385 0%, var(--delta-blue) 48%, var(--delta-dark-blue) 100%);
+      background: linear-gradient(180deg, var(--header-top) 0%, var(--delta-blue) 48%, var(--delta-dark-blue) 100%);
       color: #FFFFFF;
       border-bottom: 3px solid var(--delta-red);
-      box-shadow: 0 2px 8px rgba(0, 42, 80, 0.25);
+      box-shadow: 0 2px 8px var(--header-shadow);
       padding: 13px 16px;
     }
 
@@ -85,7 +149,7 @@
 
     .brand-meta {
       font-size: 0.78rem;
-      color: #DCE7F3;
+      color: var(--brand-meta);
       letter-spacing: 0.03em;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
@@ -95,8 +159,8 @@
       display: inline-flex;
       gap: 2px;
       padding: 3px;
-      background: rgba(0, 0, 0, 0.18);
-      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: var(--toggle-bg);
+      border: 1px solid var(--toggle-border);
       border-radius: 5px;
     }
 
@@ -135,12 +199,12 @@
       background: var(--panel-bg);
       border: 1px solid var(--border-panel);
       border-radius: 4px;
-      box-shadow: 0 2px 6px rgba(0, 42, 80, 0.11);
+      box-shadow: 0 2px 6px var(--panel-shadow);
       overflow: hidden;
     }
 
     .panel-header {
-      background: linear-gradient(180deg, #003F7D 0%, var(--delta-blue) 100%);
+      background: linear-gradient(180deg, var(--panel-top) 0%, var(--delta-blue) 100%);
       color: #FFFFFF;
       padding: 8px 14px;
       font-size: 0.82rem;
@@ -161,7 +225,7 @@
       gap: 10px;
       font-size: 0.72rem;
       font-weight: 600;
-      color: #E2ECF7;
+      color: var(--panel-legend);
       text-transform: none;
     }
 
@@ -184,7 +248,7 @@
       align-items: flex-end;
       gap: 12px;
       padding: 12px 14px;
-      background: linear-gradient(180deg, #FFFFFF 0%, #F3F6FA 100%);
+      background: linear-gradient(180deg, var(--control-top) 0%, var(--control-bottom) 100%);
       border-bottom: 1px solid var(--border-panel);
     }
 
@@ -245,7 +309,7 @@
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: #FFFFFF;
-      background: linear-gradient(180deg, #004385 0%, var(--delta-blue) 100%);
+      background: linear-gradient(180deg, var(--button-top) 0%, var(--delta-blue) 100%);
       border: 1px solid var(--delta-dark-blue);
       border-radius: 4px;
       box-shadow: 0 1px 2px rgba(0, 42, 80, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.2);
@@ -254,7 +318,7 @@
 
     .btn-clear:hover,
     .btn-clear:focus-visible {
-      background: linear-gradient(180deg, #D8223F 0%, var(--delta-red) 100%);
+      background: linear-gradient(180deg, var(--button-hover-top) 0%, var(--delta-red) 100%);
       border-color: var(--delta-red-dark);
       outline: none;
     }
@@ -262,7 +326,7 @@
     .map-stage {
       position: relative;
       width: 100%;
-      background: #E9EFF5;
+      background: var(--map-bg);
       overflow-x: auto;
     }
 
@@ -275,7 +339,7 @@
 
     .route-arc {
       fill: none;
-      stroke: #52789A;
+      stroke: var(--map-route);
       stroke-width: 1.4;
       stroke-opacity: 0.58;
       pointer-events: none;
@@ -289,7 +353,7 @@
 
     .route-arc.inter-region {
       stroke-dasharray: 5 4;
-      stroke: #71879B;
+      stroke: var(--map-route-inter);
       stroke-width: 1;
       stroke-opacity: 0.3;
     }
@@ -297,11 +361,11 @@
     .map-legend-line {
       display: inline-block;
       width: 14px;
-      border-top: 2px dashed #DCE7F3;
+      border-top: 2px dashed var(--brand-meta);
     }
 
     .map-airport-label {
-      fill: #173A5E;
+      fill: var(--map-label);
       font: 700 10px var(--font-ui);
       paint-order: stroke;
       stroke: #FFFFFF;
@@ -311,7 +375,7 @@
     }
 
     .airport-node {
-      fill: #FFFFFF;
+      fill: var(--map-node);
       stroke: var(--delta-dark-blue);
       stroke-width: 1.1;
       cursor: pointer;
@@ -332,7 +396,7 @@
     .map-tooltip {
       position: absolute;
       pointer-events: none;
-      background: rgba(0, 42, 80, 0.95);
+      background: var(--tooltip-bg);
       color: #FFFFFF;
       border: 1px solid var(--delta-light-blue);
       border-left: 3px solid var(--delta-red);
@@ -376,8 +440,8 @@
     }
 
     table.route-table tbody tr {
-      background: #FFFFFF;
-      border-bottom: 1px solid #E2E8F0;
+      background: var(--panel-bg);
+      border-bottom: 1px solid var(--map-row-border);
       border-left: 3px solid transparent;
       cursor: pointer;
     }
@@ -414,9 +478,9 @@
       border-radius: 3px;
       font-size: 0.75rem;
       font-weight: 600;
-      background: #E8EEF6;
+      background: var(--map-badge-bg);
       color: var(--delta-dark-blue);
-      border: 1px solid #C5D2E3;
+      border: 1px solid var(--map-badge-border);
     }
 
     .empty-row {
@@ -466,9 +530,9 @@
       <div class="panel-header">
         <span id="mapPanelTitle">System Route Map</span>
         <span class="panel-legend">
-          <span class="legend-item"><span class="legend-dot" style="background:#C01933;"></span>Origin</span>
-          <span class="legend-item"><span class="legend-dot" style="background:#D7C700;"></span>Destination</span>
-          <span class="legend-item"><span class="legend-dot" style="background:#7799CC;"></span>Network</span>
+          <span class="legend-item"><span class="legend-dot" style="background:var(--delta-red);"></span>Origin</span>
+          <span class="legend-item"><span class="legend-dot" style="background:var(--delta-yellow);"></span>Destination</span>
+          <span class="legend-item"><span class="legend-dot" style="background:var(--map-route);"></span>Network</span>
           <span class="legend-item"><span class="map-legend-line"></span>Between insets</span>
         </span>
       </div>
@@ -779,6 +843,7 @@
         });
 
         const airline = airlines[activeAirline];
+        document.documentElement.dataset.airline = activeAirline;
         headerMeta.textContent = `${DATA.routes.length.toLocaleString()} route/family entries \u2022 ${DATA.airports.length} airports`;
         brandTitle.textContent = `${airline.name.replace(' Airlines', '')} Route Map & Explorer`;
         mapPanelTitle.textContent = `${airline.name} Route Map`;
