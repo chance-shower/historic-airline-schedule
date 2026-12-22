@@ -1,0 +1,499 @@
+const headerMeta = document.getElementById('headerMeta');
+
+(async function () {
+  const airlines = {
+    DL: { name: 'Delta Air Lines', file: 'DL-Winter-11.json', season: 'Winter 2011/12' },
+    NW: { name: 'Northwest Airlines', file: 'NW-Winter-08.json', season: 'Winter 2008/09' }
+  };
+  const [dictionaryResponse, routesResponse] = await Promise.all([
+    fetch('./source/dictionary.json'),
+    fetch(`./source/${airlines.DL.file}`)
+  ]);
+  if (!dictionaryResponse.ok) {
+    throw new Error(`Failed to load dictionary.json: ${dictionaryResponse.status}`);
+  }
+  if (!routesResponse.ok) {
+    throw new Error(`Failed to load ${airlines.DL.file}: ${routesResponse.status}`);
+  }
+
+  const [dictionary, initialSchedule] = await Promise.all([
+    dictionaryResponse.json(),
+    routesResponse.json()
+  ]);
+  const familyByAircraft = new Map();
+  dictionary.families.forEach(([family, ...aircraftTypes]) => {
+    aircraftTypes.forEach((type) => familyByAircraft.set(type, family));
+  });
+
+  function buildData(schedule) {
+    const scheduledPairs = new Set(schedule.map((flight) =>
+      JSON.stringify([flight.FROM.toUpperCase(), flight.TO.toUpperCase()])
+    ));
+    const reciprocalSchedule = schedule.flatMap((flight) => {
+      const origin = flight.FROM.toUpperCase();
+      const destination = flight.TO.toUpperCase();
+      if (scheduledPairs.has(JSON.stringify([destination, origin]))) return [flight];
+      return [flight, { ...flight, FROM: flight.TO, TO: flight.FROM }];
+    });
+    const routesByKey = new Map();
+    reciprocalSchedule.forEach((flight) => {
+      const origin = flight.FROM.toUpperCase();
+      const destination = flight.TO.toUpperCase();
+      const aircraftType = flight.EQP.toUpperCase();
+      const family = familyByAircraft.get(aircraftType) || 'Undefined';
+      const key = JSON.stringify([origin, destination, family]);
+      let route = routesByKey.get(key);
+      if (!route) {
+        route = {
+          origin,
+          destination,
+          family,
+          flights: 0,
+          aircraftTypes: new Set(),
+          flightTimes: new Map(),
+          distances: new Map()
+        };
+        routesByKey.set(key, route);
+      }
+      route.flights += 1;
+      route.aircraftTypes.add(aircraftType);
+      const flightTime = flight.FLTTIME;
+      route.flightTimes.set(flightTime, (route.flightTimes.get(flightTime) || 0) + 1);
+      route.distances.set(flight.DIST, (route.distances.get(flight.DIST) || 0) + 1);
+    });
+
+    const routes = Array.from(routesByKey.values(), (route) => {
+      const { distances, flightTimes, ...routeData } = route;
+      return {
+        ...routeData,
+        aircraftTypes: Array.from(route.aircraftTypes).sort(),
+        flightTime: Array.from(flightTimes.entries())
+          .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0],
+        distance: Array.from(distances.entries())
+          .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0]
+      };
+    });
+    const airports = Array.from(new Set([
+      ...dictionary.airports.map((code) => code.toUpperCase()),
+      ...schedule.flatMap((flight) => [flight.FROM.toUpperCase(), flight.TO.toUpperCase()])
+    ])).filter((code) => dictionary.coordinates[code]).sort();
+    const families = dictionary.families.map(([family]) => family);
+    if (routes.some((route) => route.family === 'Undefined') && !families.includes('Undefined')) {
+      families.push('Undefined');
+    }
+    return { families, airports, routes, coordinates: dictionary.coordinates };
+  }
+
+  let DATA = buildData(initialSchedule);
+  let activeAirline = 'DL';
+
+  const MAP_REGIONS = [
+    {
+      id: 'conus',
+      extent: [-135, -45, 5, 65],
+      viewport: [28, 58, 744, 525],
+      projection: { type: 'albers', lon0: -96, lat0: 23, standard1: 29.5, standard2: 45.5 }
+    },
+    {
+      id: 'eurasia',
+      extent: [-25, 180, -28, 75],
+      viewport: [798, 55, 374, 155],
+      projection: { type: 'equirectangular' }
+    },
+    {
+      id: 'alaska',
+      extent: [-195, -125, 48, 74],
+      viewport: [798, 267, 374, 111],
+      projection: { type: 'equirectangular' }
+    },
+    {
+      id: 'hawaii',
+      extent: [-162, -154, 18, 24],
+      viewport: [798, 432, 164, 145],
+      projection: { type: 'equirectangular' }
+    },
+    {
+      id: 'south-america',
+      extent: [-85, -30, -60, 15],
+      viewport: [998, 432, 174, 145],
+      projection: { type: 'albers', lon0: -60, lat0: -30, standard1: -5, standard2: -42 }
+    }
+  ];
+
+  const familySelect = document.getElementById('familySelect');
+  const airportInput = document.getElementById('airportInput');
+  const airportDatalist = document.getElementById('airportDatalist');
+  const clearBtn = document.getElementById('clearBtn');
+  const mapStage = document.getElementById('mapStage');
+  const arcsLayer = document.getElementById('mapArcsLayer');
+  const nodesLayer = document.getElementById('mapNodesLayer');
+  const tooltip = document.getElementById('mapTooltip');
+  const routeListTitle = document.getElementById('routeListTitle');
+  const routeListMeta = document.getElementById('routeListMeta');
+  const routeTableBody = document.getElementById('routeTableBody');
+  const brandTitle = document.getElementById('brandTitle');
+  const mapPanelTitle = document.getElementById('mapPanelTitle');
+  const footerMeta = document.getElementById('footerMeta');
+  const airlineButtons = Array.from(document.querySelectorAll('.airline-toggle button'));
+
+  const state = {
+    family: 'ALL',
+    origin: 'ATL'
+  };
+
+  function projectRaw(lon, lat, projection) {
+    if (projection.type === 'equirectangular') return [lon, lat];
+
+    const toRadians = (degrees) => degrees * Math.PI / 180;
+    const phi = toRadians(lat);
+    const phi1 = toRadians(projection.standard1);
+    const phi2 = toRadians(projection.standard2);
+    const n = (Math.sin(phi1) + Math.sin(phi2)) / 2;
+    const c = Math.cos(phi1) ** 2 + 2 * n * Math.sin(phi1);
+    const rho = Math.sqrt(Math.max(0, c - 2 * n * Math.sin(phi))) / n;
+    const rho0 = Math.sqrt(c - 2 * n * Math.sin(toRadians(projection.lat0))) / n;
+    const theta = n * (toRadians(lon) - toRadians(projection.lon0));
+    return [rho * Math.sin(theta), rho0 - rho * Math.cos(theta)];
+  }
+
+  function getProjectedBounds(region) {
+    const [west, east, south, north] = region.extent;
+    const points = [];
+    for (let step = 0; step <= 128; step++) {
+      const fraction = step / 128;
+      const lon = west + (east - west) * fraction;
+      const lat = south + (north - south) * fraction;
+      points.push(
+        projectRaw(lon, south, region.projection),
+        projectRaw(lon, north, region.projection),
+        projectRaw(west, lat, region.projection),
+        projectRaw(east, lat, region.projection)
+      );
+    }
+    return {
+      minX: Math.min(...points.map(([x]) => x)),
+      maxX: Math.max(...points.map(([x]) => x)),
+      minY: Math.min(...points.map(([, y]) => y)),
+      maxY: Math.max(...points.map(([, y]) => y))
+    };
+  }
+
+  MAP_REGIONS.forEach((region) => {
+    region.projectedBounds = getProjectedBounds(region);
+  });
+
+  function project(lat, longitude) {
+    for (const region of MAP_REGIONS) {
+      const [west, east, south, north] = region.extent;
+      const center = (west + east) / 2;
+      let lon = longitude;
+      while (lon - center > 180) lon -= 360;
+      while (lon - center < -180) lon += 360;
+      if (lon < west || lon > east || lat < south || lat > north) continue;
+
+      const [rawX, rawY] = projectRaw(lon, lat, region.projection);
+      const { minX, maxX, minY, maxY } = region.projectedBounds;
+      const [x, y, width, height] = region.viewport;
+      const scale = Math.min(width / (maxX - minX), height / (maxY - minY));
+      const offsetX = x + (width - (maxX - minX) * scale) / 2;
+      const offsetY = y + (height - (maxY - minY) * scale) / 2;
+      return {
+        x: offsetX + (rawX - minX) * scale,
+        y: offsetY + (maxY - rawY) * scale,
+        region: region.id
+      };
+    }
+    return null;
+  }
+
+  function getCoords(code) {
+    const coordinates = DATA.coordinates[code];
+    return coordinates ? project(coordinates[0], coordinates[1]) : null;
+  }
+
+  function buildArcPath(x1, y1, x2, y2) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const dist = Math.hypot(dx, dy);
+    const lift = Math.min(42, dist * 0.18);
+    const mx = (x1 + x2) / 2;
+    const my = (y1 + y2) / 2 - lift;
+    return `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+  }
+
+  function populateControls() {
+    familySelect.innerHTML = '';
+    const allOpt = document.createElement('option');
+    allOpt.value = 'ALL';
+    allOpt.textContent = 'All Aircraft Families';
+    familySelect.appendChild(allOpt);
+
+    DATA.families.forEach((fam) => {
+      const opt = document.createElement('option');
+      opt.value = fam;
+      opt.textContent = fam;
+      familySelect.appendChild(opt);
+    });
+    familySelect.value = state.family;
+
+    airportDatalist.innerHTML = '';
+    DATA.airports.forEach((code) => {
+      const opt = document.createElement('option');
+      opt.value = code;
+      airportDatalist.appendChild(opt);
+    });
+
+    const airline = airlines[activeAirline];
+    document.documentElement.dataset.airline = activeAirline;
+    headerMeta.textContent = `${DATA.routes.length.toLocaleString()} route/family entries \u2022 ${DATA.airports.length} airports`;
+    brandTitle.textContent = `${airline.name.replace(' Airlines', '')} Route Map & Explorer`;
+    mapPanelTitle.textContent = `${airline.name} Route Map`;
+    footerMeta.textContent = `${airline.name} Route Explorer \u2022 ${airline.season} Schedule`;
+    document.title = `${airline.name} — Route Map & Explorer`;
+    document.getElementById('routeMapSvg').setAttribute('aria-label', `Interactive ${airline.name} route network map`);
+    document.getElementById('mapBase').setAttribute(
+      'href',
+      activeAirline === 'NW' ? './source/map-land-northwest.svg' : './source/map-land.svg'
+    );
+    airlineButtons.forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.airline === activeAirline));
+    });
+  }
+
+  function getFilteredRoutes() {
+    return DATA.routes.filter((route) => state.family === 'ALL' || route.family === state.family);
+  }
+
+  function showTooltip(evt, html) {
+    const rect = mapStage.getBoundingClientRect();
+    const x = evt.clientX - rect.left + mapStage.scrollLeft + 12;
+    const y = evt.clientY - rect.top - 28;
+    tooltip.innerHTML = html;
+    tooltip.style.left = `${Math.max(8, Math.min(rect.width - 180, x))}px`;
+    tooltip.style.top = `${Math.max(8, y)}px`;
+    tooltip.style.opacity = '1';
+  }
+
+  function hideTooltip() {
+    tooltip.style.opacity = '0';
+  }
+
+  function render() {
+    const filtered = getFilteredRoutes();
+    const origin = (state.origin || '').trim().toUpperCase();
+    const outbound = filtered
+      .filter((route) => !origin || route.origin === origin)
+      .slice()
+      .sort((a, b) => a.destination.localeCompare(b.destination) || a.family.localeCompare(b.family));
+
+    const destSet = new Set(outbound.map((route) => route.destination));
+    const activeRoutes = origin ? outbound : filtered;
+    const activeCodes = new Set();
+    activeRoutes.forEach((route) => {
+      activeCodes.add(route.origin);
+      activeCodes.add(route.destination);
+    });
+
+    // Render arcs
+    const arcsFrag = document.createDocumentFragment();
+    const mapRoutes = Array.from(new Map(
+      activeRoutes.map((route) => [`${route.origin}|${route.destination}`, route])
+    ).values());
+    const sampleArcs = origin
+      ? mapRoutes
+      : mapRoutes.filter((_, idx) => idx % 4 === 0);
+
+    sampleArcs.forEach((route) => {
+      const start = getCoords(route.origin);
+      const end = getCoords(route.destination);
+      if (!start || !end) return;
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      const sameRegion = start.region === end.region;
+      path.setAttribute(
+        'd',
+        sameRegion
+          ? buildArcPath(start.x, start.y, end.x, end.y)
+          : `M ${start.x.toFixed(1)} ${start.y.toFixed(1)} L ${end.x.toFixed(1)} ${end.y.toFixed(1)}`
+      );
+      path.setAttribute(
+        'class',
+        sameRegion
+          ? `route-arc${origin ? ' active' : ''}`
+          : 'route-arc inter-region'
+      );
+      if (sameRegion) path.setAttribute('clip-path', `url(#clip-${start.region})`);
+      arcsFrag.appendChild(path);
+    });
+    arcsLayer.innerHTML = '';
+    arcsLayer.appendChild(arcsFrag);
+
+    // Render nodes
+    const nodesFrag = document.createDocumentFragment();
+    activeCodes.forEach((code) => {
+      const point = getCoords(code);
+      if (!point) return;
+      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      circle.setAttribute('cx', point.x.toFixed(1));
+      circle.setAttribute('cy', point.y.toFixed(1));
+      let cls = 'airport-node';
+      let radius = 3.2;
+      if (code === origin) {
+        cls = 'airport-node origin';
+        radius = 6.2;
+      } else if (destSet.has(code)) {
+        cls = 'airport-node dest';
+        radius = 4.4;
+      }
+      circle.setAttribute('r', radius);
+      circle.setAttribute('class', cls);
+      circle.addEventListener('mouseenter', (e) => {
+        const count = filtered.filter((route) => route.origin === code).length;
+        showTooltip(e, `${code} &bull; ${count} route entries`);
+      });
+      circle.addEventListener('mousemove', (e) => {
+        const count = filtered.filter((route) => route.origin === code).length;
+        showTooltip(e, `${code} &bull; ${count} route entries`);
+      });
+      circle.addEventListener('mouseleave', hideTooltip);
+      circle.addEventListener('click', () => {
+        state.origin = code;
+        airportInput.value = code;
+        render();
+      });
+      nodesFrag.appendChild(circle);
+      if (code === origin) {
+        const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        label.setAttribute('x', (point.x + 7).toFixed(1));
+        label.setAttribute('y', (point.y - 6).toFixed(1));
+        label.setAttribute('class', 'map-airport-label');
+        label.textContent = code;
+        nodesFrag.appendChild(label);
+      }
+    });
+    nodesLayer.innerHTML = '';
+    nodesLayer.appendChild(nodesFrag);
+
+    // Render alphabetical table
+    const famLabel = state.family === 'ALL' ? 'All Aircraft Families' : state.family;
+    routeListTitle.textContent = origin
+      ? `Routes to ${origin} (${famLabel})`
+      : `All Routes (${famLabel})`;
+    const totalFlights = outbound.reduce((sum, route) => sum + route.flights, 0);
+    routeListMeta.textContent = `${outbound.length} entries \u2022 ${totalFlights.toLocaleString()} flights`;
+
+    routeTableBody.innerHTML = '';
+    if (!outbound.length) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 6;
+      td.className = 'empty-row';
+      td.textContent = `No routes found for ${origin || 'selection'} under ${famLabel}.`;
+      tr.appendChild(td);
+      routeTableBody.appendChild(tr);
+      return;
+    }
+
+    const rowsFrag = document.createDocumentFragment();
+    outbound.forEach((route) => {
+      const tr = document.createElement('tr');
+      tr.tabIndex = 0;
+
+      const tdDest = document.createElement('td');
+      tdDest.className = 'dest-code';
+      tdDest.textContent = `${route.origin} \u2192 ${route.destination}`;
+
+      const tdFam = document.createElement('td');
+      const badge = document.createElement('span');
+      badge.className = 'family-badge';
+      badge.textContent = route.family;
+      tdFam.appendChild(badge);
+
+      const tdTypes = document.createElement('td');
+      tdTypes.textContent = route.aircraftTypes.join(', ');
+
+      const tdFlightTime = document.createElement('td');
+      tdFlightTime.className = 'num';
+      tdFlightTime.textContent = route.flightTime;
+
+      const tdDistance = document.createElement('td');
+      tdDistance.className = 'num';
+      tdDistance.textContent = route.distance;
+
+      const tdFlights = document.createElement('td');
+      tdFlights.className = 'num';
+      tdFlights.textContent = route.flights.toLocaleString();
+
+      tr.append(tdDest, tdFam, tdTypes, tdFlightTime, tdDistance, tdFlights);
+      const switchOrigin = () => {
+        state.origin = route.destination;
+        airportInput.value = route.destination;
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+      tr.addEventListener('click', switchOrigin);
+      tr.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          switchOrigin();
+        }
+      });
+      rowsFrag.appendChild(tr);
+    });
+    routeTableBody.appendChild(rowsFrag);
+  }
+
+  familySelect.addEventListener('change', (e) => {
+    state.family = e.target.value;
+    render();
+  });
+
+  airportInput.addEventListener('input', (e) => {
+    state.origin = e.target.value.trim().toUpperCase();
+    render();
+  });
+
+  clearBtn.addEventListener('click', () => {
+    state.origin = '';
+    state.family = 'ALL';
+    airportInput.value = '';
+    familySelect.value = 'ALL';
+    render();
+  });
+
+  airlineButtons.forEach((button) => {
+    button.addEventListener('click', async () => {
+      const nextAirline = button.dataset.airline;
+      if (nextAirline === activeAirline) return;
+
+      airlineButtons.forEach((toggle) => { toggle.disabled = true; });
+      headerMeta.textContent = `Loading ${airlines[nextAirline].name} schedule...`;
+      try {
+        const response = await fetch(`./source/${airlines[nextAirline].file}`);
+        if (!response.ok) {
+          throw new Error(`Failed to load ${airlines[nextAirline].file}: ${response.status}`);
+        }
+        const schedule = await response.json();
+        DATA = buildData(schedule);
+        activeAirline = nextAirline;
+        if (!DATA.routes.some((route) => route.origin === state.origin)) {
+          state.origin = '';
+          airportInput.value = '';
+        }
+        populateControls();
+        render();
+      } catch (error) {
+        console.error(`Unable to load ${airlines[nextAirline].name} schedule:`, error);
+        headerMeta.textContent = `Unable to load ${airlines[nextAirline].name} schedule.`;
+      } finally {
+        airlineButtons.forEach((toggle) => { toggle.disabled = false; });
+      }
+    });
+  });
+
+  populateControls();
+  airportInput.value = state.origin;
+  render();
+})().catch((error) => {
+  console.error('Unable to load route explorer data:', error);
+  headerMeta.textContent = 'Unable to load schedule data. Check the browser console.';
+});
