@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Delta Air Lines — Route Map &amp; Explorer</title>
+  <title>Airline Route Map &amp; Explorer</title>
   <style>
     :root {
       --delta-blue: #003366;
@@ -89,6 +89,37 @@
       letter-spacing: 0.03em;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
+    }
+
+    .airline-toggle {
+      display: inline-flex;
+      gap: 2px;
+      padding: 3px;
+      background: rgba(0, 0, 0, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 5px;
+    }
+
+    .airline-toggle button {
+      padding: 6px 10px;
+      color: #FFFFFF;
+      background: transparent;
+      border: 0;
+      border-radius: 3px;
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .airline-toggle button[aria-pressed="true"] {
+      color: var(--delta-blue);
+      background: #FFFFFF;
+    }
+
+    .airline-toggle button:disabled {
+      cursor: wait;
+      opacity: 0.7;
     }
 
     .portal-container {
@@ -407,16 +438,22 @@
     <div class="site-header-inner">
       <h1 class="brand-title">
         <span class="brand-widget" aria-hidden="true"></span>
-        Delta Route Map &amp; Explorer
+        <span id="brandTitle">Delta Route Map &amp; Explorer</span>
       </h1>
-      <span class="brand-meta" id="headerMeta">Loading schedule data...</span>
+      <div>
+        <div class="airline-toggle" role="group" aria-label="Select airline">
+          <button type="button" data-airline="DL" aria-pressed="true">Delta</button>
+          <button type="button" data-airline="NW" aria-pressed="false">Northwest</button>
+        </div>
+        <span class="brand-meta" id="headerMeta">Loading schedule data...</span>
+      </div>
     </div>
   </header>
 
   <main class="portal-container">
     <section class="card-panel" aria-label="Route Explorer Map and Controls">
       <div class="panel-header">
-        <span>System Route Map</span>
+        <span id="mapPanelTitle">System Route Map</span>
         <span class="panel-legend">
           <span class="legend-item"><span class="legend-dot" style="background:#C01933;"></span>Origin</span>
           <span class="legend-item"><span class="legend-dot" style="background:#D7C700;"></span>Destination</span>
@@ -440,7 +477,7 @@
       </div>
 
       <div class="map-stage" id="mapStage">
-        <svg id="routeMapSvg" viewBox="0 0 1000 500" role="img" aria-label="Interactive Delta route network map">
+        <svg id="routeMapSvg" viewBox="0 0 1000 500" role="img" aria-label="Interactive airline route network map">
           <g id="mapGridLayer">
             <line class="map-grid" x1="0" y1="100" x2="1000" y2="100" />
             <line class="map-grid" x1="0" y1="200" x2="1000" y2="200" />
@@ -495,25 +532,29 @@
   </main>
 
   <footer class="portal-footer">
-    Delta Air Lines Route Explorer &bull; Winter 2011/12 Schedule
+    <span id="footerMeta">Delta Air Lines Route Explorer &bull; Winter 2011/12 Schedule</span>
   </footer>
 
   <script>
     const headerMeta = document.getElementById('headerMeta');
 
     (async function () {
+      const airlines = {
+        DL: { name: 'Delta Air Lines', file: 'DL-Winter-11.json', season: 'Winter 2011/12' },
+        NW: { name: 'Northwest Airlines', file: 'NW-Winter-08.json', season: 'Winter 2008/09' }
+      };
       const [dictionaryResponse, routesResponse] = await Promise.all([
         fetch('./source/dictionary.json'),
-        fetch('./source/DL-Winter-11.json')
+        fetch(`./source/${airlines.DL.file}`)
       ]);
       if (!dictionaryResponse.ok) {
         throw new Error(`Failed to load dictionary.json: ${dictionaryResponse.status}`);
       }
       if (!routesResponse.ok) {
-        throw new Error(`Failed to load DL-Winter-11.json: ${routesResponse.status}`);
+        throw new Error(`Failed to load ${airlines.DL.file}: ${routesResponse.status}`);
       }
 
-      const [dictionary, schedule] = await Promise.all([
+      const [dictionary, initialSchedule] = await Promise.all([
         dictionaryResponse.json(),
         routesResponse.json()
       ]);
@@ -522,52 +563,58 @@
         aircraftTypes.forEach((type) => familyByAircraft.set(type, family));
       });
 
-      const routesByKey = new Map();
-      schedule.forEach((flight) => {
-        const origin = flight.FROM.toUpperCase();
-        const destination = flight.TO.toUpperCase();
-        const aircraftType = flight.EQP.toUpperCase();
-        const family = familyByAircraft.get(aircraftType) || 'Undefined';
-        const key = JSON.stringify([origin, destination, family]);
-        let route = routesByKey.get(key);
-        if (!route) {
-          route = {
-            origin,
-            destination,
-            family,
-            flights: 0,
-            aircraftTypes: new Set(),
-            flightTimes: new Map(),
-            distances: new Map()
-          };
-          routesByKey.set(key, route);
-        }
-        route.flights += 1;
-        route.aircraftTypes.add(aircraftType);
-        route.flightTimes.set(flight.FLTTIME, (route.flightTimes.get(flight.FLTTIME) || 0) + 1);
-        route.distances.set(flight.DIST, (route.distances.get(flight.DIST) || 0) + 1);
-      });
+      function buildData(schedule) {
+        const routesByKey = new Map();
+        schedule.forEach((flight) => {
+          const origin = flight.FROM.toUpperCase();
+          const destination = flight.TO.toUpperCase();
+          const aircraftType = flight.EQP.toUpperCase();
+          const family = familyByAircraft.get(aircraftType) || 'Undefined';
+          const key = JSON.stringify([origin, destination, family]);
+          let route = routesByKey.get(key);
+          if (!route) {
+            route = {
+              origin,
+              destination,
+              family,
+              flights: 0,
+              aircraftTypes: new Set(),
+              flightTimes: new Map(),
+              distances: new Map()
+            };
+            routesByKey.set(key, route);
+          }
+          route.flights += 1;
+          route.aircraftTypes.add(aircraftType);
+          const flightTime = flight.FLTTIME || flight['FLT TIME'];
+          route.flightTimes.set(flightTime, (route.flightTimes.get(flightTime) || 0) + 1);
+          route.distances.set(flight.DIST, (route.distances.get(flight.DIST) || 0) + 1);
+        });
 
-      const routes = Array.from(routesByKey.values(), (route) => {
-        const { distances, flightTimes, ...routeData } = route;
-        return {
-          ...routeData,
-          aircraftTypes: Array.from(route.aircraftTypes).sort(),
-          flightTime: Array.from(flightTimes.entries())
-            .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0],
-          distance: Array.from(distances.entries())
-            .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0]
-        };
-      });
-      const airports = Array.from(new Set([
-        ...dictionary.airports.map((code) => code.toUpperCase()),
-        ...schedule.flatMap((flight) => [flight.FROM.toUpperCase(), flight.TO.toUpperCase()])
-      ])).sort();
-      const families = dictionary.families.map(([family]) => family);
-      if (routes.some((route) => route.family === 'Undefined') && !families.includes('Undefined')) {
-        families.push('Undefined');
+        const routes = Array.from(routesByKey.values(), (route) => {
+          const { distances, flightTimes, ...routeData } = route;
+          return {
+            ...routeData,
+            aircraftTypes: Array.from(route.aircraftTypes).sort(),
+            flightTime: Array.from(flightTimes.entries())
+              .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0],
+            distance: Array.from(distances.entries())
+              .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0]
+          };
+        });
+        const airports = Array.from(new Set([
+          ...dictionary.airports.map((code) => code.toUpperCase()),
+          ...schedule.flatMap((flight) => [flight.FROM.toUpperCase(), flight.TO.toUpperCase()])
+        ])).sort();
+        const families = dictionary.families.map(([family]) => family);
+        if (routes.some((route) => route.family === 'Undefined') && !families.includes('Undefined')) {
+          families.push('Undefined');
+        }
+        return { families, airports, routes };
       }
-      const DATA = { families, airports, routes };
+
+      let DATA = buildData(initialSchedule);
+      let activeAirline = 'DL';
 
       const HUB_COORDS = {
         ATL: [33.64, -84.43], DTW: [42.21, -83.35], MSP: [44.88, -93.22],
@@ -595,6 +642,10 @@
       const routeListTitle = document.getElementById('routeListTitle');
       const routeListMeta = document.getElementById('routeListMeta');
       const routeTableBody = document.getElementById('routeTableBody');
+      const brandTitle = document.getElementById('brandTitle');
+      const mapPanelTitle = document.getElementById('mapPanelTitle');
+      const footerMeta = document.getElementById('footerMeta');
+      const airlineButtons = Array.from(document.querySelectorAll('.airline-toggle button'));
 
       const state = {
         family: 'ALL',
@@ -635,6 +686,7 @@
       }
 
       function populateControls() {
+        familySelect.innerHTML = '';
         const allOpt = document.createElement('option');
         allOpt.value = 'ALL';
         allOpt.textContent = 'All Aircraft Families';
@@ -646,6 +698,7 @@
           opt.textContent = fam;
           familySelect.appendChild(opt);
         });
+        familySelect.value = state.family;
 
         airportDatalist.innerHTML = '';
         DATA.airports.forEach((code) => {
@@ -654,7 +707,16 @@
           airportDatalist.appendChild(opt);
         });
 
+        const airline = airlines[activeAirline];
         headerMeta.textContent = `${DATA.routes.length.toLocaleString()} route/family entries \u2022 ${DATA.airports.length} airports`;
+        brandTitle.textContent = `${airline.name.replace(' Airlines', '')} Route Map & Explorer`;
+        mapPanelTitle.textContent = `${airline.name} Route Map`;
+        footerMeta.textContent = `${airline.name} Route Explorer \u2022 ${airline.season} Schedule`;
+        document.title = `${airline.name} — Route Map & Explorer`;
+        document.getElementById('routeMapSvg').setAttribute('aria-label', `Interactive ${airline.name} route network map`);
+        airlineButtons.forEach((button) => {
+          button.setAttribute('aria-pressed', String(button.dataset.airline === activeAirline));
+        });
       }
 
       function getFilteredRoutes() {
@@ -835,6 +897,36 @@
         airportInput.value = '';
         familySelect.value = 'ALL';
         render();
+      });
+
+      airlineButtons.forEach((button) => {
+        button.addEventListener('click', async () => {
+          const nextAirline = button.dataset.airline;
+          if (nextAirline === activeAirline) return;
+
+          airlineButtons.forEach((toggle) => { toggle.disabled = true; });
+          headerMeta.textContent = `Loading ${airlines[nextAirline].name} schedule...`;
+          try {
+            const response = await fetch(`./source/${airlines[nextAirline].file}`);
+            if (!response.ok) {
+              throw new Error(`Failed to load ${airlines[nextAirline].file}: ${response.status}`);
+            }
+            const schedule = await response.json();
+            DATA = buildData(schedule);
+            activeAirline = nextAirline;
+            if (!DATA.routes.some((route) => route.origin === state.origin)) {
+              state.origin = '';
+              airportInput.value = '';
+            }
+            populateControls();
+            render();
+          } catch (error) {
+            console.error(`Unable to load ${airlines[nextAirline].name} schedule:`, error);
+            headerMeta.textContent = `Unable to load ${airlines[nextAirline].name} schedule.`;
+          } finally {
+            airlineButtons.forEach((toggle) => { toggle.disabled = false; });
+          }
+        });
       });
 
       populateControls();
