@@ -586,7 +586,7 @@
           }
           route.flights += 1;
           route.aircraftTypes.add(aircraftType);
-          const flightTime = flight.FLTTIME || flight['FLT TIME'];
+          const flightTime = flight.FLTTIME;
           route.flightTimes.set(flightTime, (route.flightTimes.get(flightTime) || 0) + 1);
           route.distances.set(flight.DIST, (route.distances.get(flight.DIST) || 0) + 1);
         });
