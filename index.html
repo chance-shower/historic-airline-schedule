@@ -508,7 +508,7 @@
       </div>
     </section>
 
-    <section class="card-panel" aria-label="Alphabetical Outbound Routes">
+    <section class="card-panel" aria-label="Alphabetical Routes">
       <div class="panel-header">
         <span id="routeListTitle">Outbound Routes</span>
         <span class="panel-legend" id="routeListMeta">Tap any row to switch origin</span>
@@ -564,8 +564,17 @@
       });
 
       function buildData(schedule) {
+        const scheduledPairs = new Set(schedule.map((flight) =>
+          JSON.stringify([flight.FROM.toUpperCase(), flight.TO.toUpperCase()])
+        ));
+        const reciprocalSchedule = schedule.flatMap((flight) => {
+          const origin = flight.FROM.toUpperCase();
+          const destination = flight.TO.toUpperCase();
+          if (scheduledPairs.has(JSON.stringify([destination, origin]))) return [flight];
+          return [flight, { ...flight, FROM: flight.TO, TO: flight.FROM }];
+        });
         const routesByKey = new Map();
-        schedule.forEach((flight) => {
+        reciprocalSchedule.forEach((flight) => {
           const origin = flight.FROM.toUpperCase();
           const destination = flight.TO.toUpperCase();
           const aircraftType = flight.EQP.toUpperCase();
@@ -815,8 +824,8 @@
         // Render alphabetical table
         const famLabel = state.family === 'ALL' ? 'All Aircraft Families' : state.family;
         routeListTitle.textContent = origin
-          ? `Outbound Routes from ${origin} (${famLabel})`
-          : `All Outbound Routes (${famLabel})`;
+          ? `Routes to ${origin} (${famLabel})`
+          : `All Routes (${famLabel})`;
         const totalFlights = outbound.reduce((sum, route) => sum + route.flights, 0);
         routeListMeta.textContent = `${outbound.length} entries \u2022 ${totalFlights.toLocaleString()} flights`;
 
@@ -826,7 +835,7 @@
           const td = document.createElement('td');
           td.colSpan = 6;
           td.className = 'empty-row';
-          td.textContent = `No outbound routes found for ${origin || 'selection'} under ${famLabel}.`;
+          td.textContent = `No routes found for ${origin || 'selection'} under ${famLabel}.`;
           tr.appendChild(td);
           routeTableBody.appendChild(tr);
           return;
