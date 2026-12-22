@@ -5,6 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Airline Route Map &amp; Explorer</title>
   <style>
+    @font-face {
+      font-family: 'Open Sans';
+      src: url('./source/OpenSans-Variable.ttf') format('truetype');
+      font-style: normal;
+      font-weight: 400 700;
+      font-display: swap;
+    }
+
     :root {
       --delta-blue: #003366;
       --delta-dark-blue: #002A50;
@@ -26,6 +34,8 @@
       --text-main: #1E293B;
       --text-muted: #52637A;
       --header-top: #004385;
+      --header-mid: #003366;
+      --header-bottom: #002A50;
       --panel-top: #003F7D;
       --control-top: #FFFFFF;
       --control-bottom: #F3F6FA;
@@ -46,6 +56,7 @@
       --header-shadow: rgba(0, 42, 80, 0.25);
       --panel-shadow: rgba(0, 42, 80, 0.11);
       --tooltip-bg: rgba(0, 42, 80, 0.95);
+      --font-ui: Verdana, Geneva, sans-serif;
     }
 
     :root[data-airline="NW"] {
@@ -68,7 +79,9 @@
       --row-hover: #B1B4B6;
       --text-main: #1C1F24;
       --text-muted: #8A8F94;
-      --header-top: #1C1F24;
+      --header-top: #E31836;
+      --header-mid: #E31836;
+      --header-bottom: #E31836;
       --panel-top: #E31836;
       --control-top: #FFFFFF;
       --control-bottom: #F4F5F6;
@@ -77,7 +90,7 @@
       --brand-meta: #F4F5F6;
       --panel-legend: #FFFFFF;
       --map-bg: #B1B4B6;
-      --map-route: #8A8F94;
+      --map-route: #E31836;
       --map-route-inter: #8A8F94;
       --map-label: #1C1F24;
       --map-node: #FFFFFF;
@@ -89,7 +102,7 @@
       --header-shadow: rgba(28, 31, 36, 0.3);
       --panel-shadow: rgba(28, 31, 36, 0.15);
       --tooltip-bg: rgba(28, 31, 36, 0.96);
-      --font-ui: 'Segoe UI', 'Trebuchet MS', Arial, Helvetica, sans-serif;
+      --font-ui: 'Open Sans', Arial, sans-serif;
     }
 
     * { box-sizing: border-box; }
@@ -106,7 +119,7 @@
     }
 
     .site-header {
-      background: linear-gradient(180deg, var(--header-top) 0%, var(--delta-blue) 48%, var(--delta-dark-blue) 100%);
+      background: linear-gradient(180deg, var(--header-top) 0%, var(--header-mid) 48%, var(--header-bottom) 100%);
       color: #FFFFFF;
       border-bottom: 3px solid var(--delta-red);
       box-shadow: 0 2px 8px var(--header-shadow);
@@ -561,7 +574,7 @@
             <clipPath id="clip-hawaii"><rect x="798" y="432" width="164" height="145" /></clipPath>
             <clipPath id="clip-south-america"><rect x="998" y="432" width="174" height="145" /></clipPath>
           </defs>
-          <image href="./source/map-land.svg" x="0" y="0" width="1200" height="620" aria-hidden="true" />
+          <image id="mapBase" href="./source/map-land.svg" x="0" y="0" width="1200" height="620" aria-hidden="true" />
           <g id="mapArcsLayer"></g>
           <g id="mapNodesLayer"></g>
         </svg>
@@ -850,6 +863,10 @@
         footerMeta.textContent = `${airline.name} Route Explorer \u2022 ${airline.season} Schedule`;
         document.title = `${airline.name} — Route Map & Explorer`;
         document.getElementById('routeMapSvg').setAttribute('aria-label', `Interactive ${airline.name} route network map`);
+        document.getElementById('mapBase').setAttribute(
+          'href',
+          activeAirline === 'NW' ? './source/map-land-northwest.svg' : './source/map-land.svg'
+        );
         airlineButtons.forEach((button) => {
           button.setAttribute('aria-pressed', String(button.dataset.airline === activeAirline));
         });

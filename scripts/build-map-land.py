@@ -197,19 +197,40 @@ def geometry_paths(geometry, region):
         yield path_for_rings(polygon, region)
 
 
-def build_map(geojson):
+def build_map(geojson, palette):
+    if palette == "northwest":
+        colors = {
+            "background": "#B1B4B6",
+            "panel": "#B1B4B6",
+            "panel_stroke": "#8A8F94",
+            "land": "#A4A7AA",
+            "land_stroke": "#8A8F94",
+            "graticule": "#8A8F94",
+            "label": "#1C1F24",
+        }
+    else:
+        colors = {
+            "background": "#E9EFF5",
+            "panel": "#F8FAFC",
+            "panel_stroke": "#9bacc0",
+            "land": "#e2e9ef",
+            "land_stroke": "#a8b7c5",
+            "graticule": "#dbe3eb",
+            "label": "#194267",
+        }
+
     for region in REGIONS:
         region["projected_bounds"] = projected_bounds(region)
 
     output = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" viewBox="0 0 {WIDTH} {HEIGHT}">',
         "<style>",
-        ".panel{fill:#f8fafc;stroke:#9bacc0;stroke-width:1.5}",
-        ".panel-title{fill:#194267;font:700 12px Arial,sans-serif;letter-spacing:1px}",
-        ".graticule{fill:none;stroke:#dbe3eb;stroke-width:.7;stroke-dasharray:3 4}",
-        ".land{fill:#e2e9ef;stroke:#a8b7c5;stroke-width:.65;stroke-linejoin:round;fill-rule:evenodd}",
+        f'.panel{{fill:{colors["panel"]};stroke:{colors["panel_stroke"]};stroke-width:1.5}}',
+        f'.panel-title{{fill:{colors["label"]};font:700 12px Arial,sans-serif;letter-spacing:1px}}',
+        f'.graticule{{fill:none;stroke:{colors["graticule"]};stroke-width:.7;stroke-dasharray:3 4;opacity:.5}}',
+        f'.land{{fill:{colors["land"]};stroke:{colors["land_stroke"]};stroke-width:.65;stroke-linejoin:round;fill-rule:evenodd}}',
         "</style>",
-        "<rect width=\"1200\" height=\"620\" fill=\"#e9eff5\"/>",
+        f'<rect width="1200" height="620" fill="{colors["background"]}"/>',
         "<defs>",
     ]
     for region in REGIONS:
@@ -251,12 +272,18 @@ def main():
         nargs="?",
         type=Path,
         default=Path("source/map-land.svg"),
-        help="Output SVG path (default: source/map-land.svg)",
+        help="Output SVG path",
+    )
+    parser.add_argument(
+        "--palette",
+        choices=("delta", "northwest"),
+        default="delta",
+        help="Map color palette (default: delta)",
     )
     args = parser.parse_args()
     geojson = json.loads(args.geojson.read_text(encoding="utf-8"))
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(build_map(geojson), encoding="utf-8")
+    args.output.write_text(build_map(geojson, args.palette), encoding="utf-8")
 
 
 if __name__ == "__main__":
