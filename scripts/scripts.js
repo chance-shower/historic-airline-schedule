@@ -66,7 +66,7 @@ const headerMeta = document.getElementById('headerMeta');
           aircraftType
         });
       }
-      const flightTime = flight.FLTTIME;
+      const flightTime = flight.FLTTIME ?? flight['FLT TIME'];
       route.flightTimes.set(flightTime, (route.flightTimes.get(flightTime) || 0) + 1);
       route.distances.set(flight.DIST, (route.distances.get(flight.DIST) || 0) + 1);
     });
