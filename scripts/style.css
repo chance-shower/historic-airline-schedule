@@ -148,9 +148,8 @@
   --header-bottom: #fff;
   --header-text: #000;
   --header-title: #000;
-  --header-title-shadow: rgba(0, 0, 0, 0.35);
-  --panel-top: #003F7D;
-  --panel-bottom: #003366;
+  --panel-top: #C30019;
+  --panel-bottom: #C30019;
   --panel-rule: #002A50;
   --panel-text: #FFFFFF;
   --control-top: #FFFFFF;
@@ -161,11 +160,11 @@
   --button-hover-bottom: #C30019;
   --button-text: #FFFFFF;
   --toggle-text: #FFFFFF;
-  --toggle-active-bg: #FFFFFF;
-  --toggle-active-text: #003366;
-  --table-head-bg: #003366;
+  --toggle-active-bg: #194F90;
+  --toggle-active-text: #fff;
+  --table-head-bg: #C30019;
   --table-head-text: #FFFFFF;
-  --brand-meta: #DCE7F3;
+  --brand-meta: #727272;
   --panel-legend: #E2ECF7;
   --map-bg: #E9EFF5;
   --map-route: #52789A;
@@ -175,8 +174,8 @@
   --map-badge-bg: #E8EEF6;
   --map-badge-border: #C5D2E3;
   --map-row-border: #E2E8F0;
-  --toggle-bg: rgba(0, 0, 0, 0.18);
-  --toggle-border: rgba(255, 255, 255, 0.35);
+  --toggle-bg: #fff;
+  --toggle-border: #194F90;
   --panel-shadow: rgba(0, 42, 80, 0.11);
   --tooltip-bg: rgba(0, 42, 80, 0.95);
   --font-ui: 'Open Sans', Arial, sans-serif;
