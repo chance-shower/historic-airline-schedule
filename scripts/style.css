@@ -304,6 +304,7 @@ body {
 
 :root[data-airline="SA"] .brand-widget {
   background-image: url("/source/logo-star-alliance.svg");
+  
 }
 
 .brand-meta {
