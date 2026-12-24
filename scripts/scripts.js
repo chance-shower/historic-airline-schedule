@@ -176,7 +176,7 @@ const headerMeta = document.getElementById('headerMeta');
   const EUROPE_SWAPPED_REGIONS = [
     {
       id: 'eurasia',
-      extent: [-25, 180, -28, 75],
+      extent: [-12, 28, 35, 65],
       viewport: MAIN_VIEWPORT,
       projection: EURASIA_INSET_PROJECTION
     },
