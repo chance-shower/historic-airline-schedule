@@ -51,8 +51,6 @@ const headerMeta = document.getElementById('headerMeta');
     routesResponse.json()
   ]);
 
-  const carrierRegions = dictionary.carrierRegions || {};
-
   const familyByAircraft = new Map();
   dictionary.families.forEach(([family, ...aircraftTypes]) => {
     aircraftTypes.forEach((type) => familyByAircraft.set(type, family));
@@ -134,57 +132,18 @@ const headerMeta = document.getElementById('headerMeta');
   let DATA = buildData(initialSchedule);
   let activeAirline = 'DL';
 
-  const MAIN_VIEWPORT = [28, 58, 744, 525];
-  const TOP_RIGHT_INSET = [798, 55, 374, 155];
-
-  const CONUS_PROJECTION = { type: 'albers', lon0: -96, lat0: 23, standard1: 29.5, standard2: 45.5 };
-  const EUROPE_PROJECTION = { type: 'albers', lon0: 14, lat0: 50, standard1: 42, standard2: 62 };
-
-  const BASE_MAP_REGIONS = [
+  const MAP_REGIONS = [
     {
       id: 'conus',
       extent: [-135, -45, 5, 65],
-      viewport: MAIN_VIEWPORT,
-      projection: CONUS_PROJECTION
+      viewport: [28, 58, 744, 525],
+      projection: { type: 'albers', lon0: -96, lat0: 23, standard1: 29.5, standard2: 45.5 }
     },
     {
       id: 'eurasia',
       extent: [-25, 180, -28, 75],
-      viewport: TOP_RIGHT_INSET,
+      viewport: [798, 55, 374, 155],
       projection: { type: 'equirectangular' }
-    },
-    {
-      id: 'alaska',
-      extent: [-195, -125, 48, 74],
-      viewport: [798, 267, 374, 111],
-      projection: { type: 'equirectangular' }
-    },
-    {
-      id: 'hawaii',
-      extent: [-162, -154, 18, 24],
-      viewport: [798, 432, 164, 145],
-      projection: { type: 'equirectangular' }
-    },
-    {
-      id: 'south-america',
-      extent: [-85, -30, -60, 15],
-      viewport: [998, 432, 174, 145],
-      projection: { type: 'albers', lon0: -60, lat0: -30, standard1: -5, standard2: -42 }
-    }
-  ];
-
-  const EUROPE_SWAPPED_REGIONS = [
-    {
-      id: 'eurasia',
-      extent: [-15, 32, 35, 68],
-      viewport: MAIN_VIEWPORT,
-      projection: EUROPE_PROJECTION
-    },
-    {
-      id: 'conus',
-      extent: [-135, -45, 5, 65],
-      viewport: TOP_RIGHT_INSET,
-      projection: CONUS_PROJECTION
     },
     {
       id: 'alaska',
@@ -212,7 +171,6 @@ const headerMeta = document.getElementById('headerMeta');
   const clearBtn = document.getElementById('clearBtn');
   const mapStage = document.getElementById('mapStage');
   const mapBase = document.getElementById('mapBase');
-  const mapSwapGroup = document.getElementById('mapSwapGroup');
   const arcsLayer = document.getElementById('mapArcsLayer');
   const nodesLayer = document.getElementById('mapNodesLayer');
   const tooltip = document.getElementById('mapTooltip');
@@ -229,14 +187,6 @@ const headerMeta = document.getElementById('headerMeta');
     origin: '',
     memberAirline: 'ALL'
   };
-
-  function isEuropeMapActive() {
-    return (
-      activeAirline === 'SA' &&
-      state.memberAirline !== 'ALL' &&
-      carrierRegions[state.memberAirline] === 'europe'
-    );
-  }
 
   function projectRaw(lon, lat, projection) {
     if (projection.type === 'equirectangular') return [lon, lat];
@@ -275,19 +225,12 @@ const headerMeta = document.getElementById('headerMeta');
     };
   }
 
-  [BASE_MAP_REGIONS, EUROPE_SWAPPED_REGIONS].forEach((regionSet) => {
-    regionSet.forEach((region) => {
-      region.projectedBounds = getProjectedBounds(region);
-    });
+  MAP_REGIONS.forEach((region) => {
+    region.projectedBounds = getProjectedBounds(region);
   });
 
-  function getActiveRegions() {
-    return isEuropeMapActive() ? EUROPE_SWAPPED_REGIONS : BASE_MAP_REGIONS;
-  }
-
   function project(lat, longitude) {
-    const regions = getActiveRegions();
-    for (const region of regions) {
+    for (const region of MAP_REGIONS) {
       const [west, east, south, north] = region.extent;
       const center = (west + east) / 2;
       let lon = longitude;
@@ -384,21 +327,15 @@ const headerMeta = document.getElementById('headerMeta');
     });
 
     const airline = airlines[activeAirline];
-    const europeSwapActive = isEuropeMapActive();
     document.documentElement.dataset.airline = activeAirline;
-    document.documentElement.dataset.mapLayout = europeSwapActive ? 'europe-swap' : 'default';
+    document.documentElement.dataset.mapLayout = 'default';
     headerMeta.textContent = `${DATA.routes.length.toLocaleString()} route/family entries \u2022 ${DATA.airports.length} airports`;
     brandTitle.textContent = `${airline.name.replace(' Airlines', '')} Route Map & Explorer`;
-    mapPanelTitle.textContent = europeSwapActive
-      ? `${STAR_ALLIANCE_AIRLINES[state.memberAirline] || state.memberAirline} — Western Europe / North America Swap`
-      : `${airline.name} Route Map`;
+    mapPanelTitle.textContent = `${airline.name} Route Map`;
     footerMeta.textContent = `${airline.name} Route Explorer \u2022 ${airline.season} Schedule`;
     document.title = `${airline.name} — Route Map & Explorer`;
     document.getElementById('routeMapSvg').setAttribute('aria-label', `Interactive ${airline.name} route network map`);
 
-    if (mapSwapGroup) {
-      mapSwapGroup.hidden = !europeSwapActive;
-    }
     if (mapBase) {
       mapBase.setAttribute(
         'href',
@@ -650,7 +587,6 @@ const headerMeta = document.getElementById('headerMeta');
 
   memberAirlineSelect.addEventListener('change', (e) => {
     state.memberAirline = e.target.value;
-    populateControls();
     render();
   });
 
@@ -671,7 +607,6 @@ const headerMeta = document.getElementById('headerMeta');
     airportInput.value = '';
     familySelect.value = 'ALL';
     memberAirlineSelect.value = 'ALL';
-    populateControls();
     render();
   });
 
