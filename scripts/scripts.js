@@ -182,7 +182,7 @@ const headerMeta = document.getElementById('headerMeta');
 
   const state = {
     family: 'ALL',
-    origin: 'ATL',
+    origin: '',
     memberAirline: 'ALL'
   };
 

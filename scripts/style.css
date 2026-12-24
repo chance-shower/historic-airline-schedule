@@ -295,15 +295,15 @@ body {
 
 :root[data-airline="NW"] .brand-widget {
   /* Fallback / placeholder or swap with your NW SVG path */
-  background-image: url("./source/logo-nw.svg");
+  background-image: url("/source/logo-nw.svg");
 }
 
 :root[data-airline="AA"] .brand-widget {
-  background-image: url("./source/logo-aa.png");
+  background-image: url("/source/logo-aa.png");
 }
 
 :root[data-airline="SA"] .brand-widget {
-  background-image: url("./source/logo-star-alliance.svg");
+  background-image: url("/source/logo-star-alliance.svg");
 }
 
 .brand-meta {
