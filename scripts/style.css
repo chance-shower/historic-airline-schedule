@@ -401,12 +401,12 @@ body {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  flex: 1 1 220px;
+  flex: 1 1;
   min-width: 180px;
 }
 
 .control-group.compact {
-  flex: 0 1 210px;
+  flex: 0 1;
   min-width: 150px;
 }
 
