@@ -17,6 +17,7 @@
         ["MD-80 / DC-9 Family","DC9","D91","D92","D93","D94","D95","M80","M81","M82","M83","M87","M88","M90"],
         ["Small Turboprops","SF3","BEH","BE1","EM2"],
         ["ATR Family","AT7","AT4","AT5","ATR"],
+        ["BAe 146 family","AR1","AR2","AR3","142","143","146"],
         ["Undefined"]
     ],
 
