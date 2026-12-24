@@ -4,9 +4,37 @@ const headerMeta = document.getElementById('headerMeta');
   const airlines = {
     DL: { name: 'Delta Air Lines', file: 'DL-Winter-11.json', season: 'Winter 2011/12' },
     NW: { name: 'Northwest Airlines', file: 'NW-Winter-08.json', season: 'Winter 2008/09' },
-    AA: { name: 'American Airlines', file: 'AA-Winter-07.json', season: 'Winter 2006/07'},
-    SA: { name: 'Star Alliance', file: 'STARALLIANCE-08.json', season: 'Summer 2008'}
+    AA: { name: 'American Airlines', file: 'AA-Winter-07.json', season: 'Winter 2006/07' },
+    SA: { name: 'Star Alliance', file: 'STARALLIANCE-08.json', season: 'Summer 2008' }
   };
+
+  const STAR_ALLIANCE_AIRLINES = {
+    AC: 'Air Canada',
+    BD: 'bmi',
+    CA: 'Air China',
+    FM: 'Shanghai Airlines',
+    JK: 'Spanair',
+    LH: 'Lufthansa',
+    LO: 'LOT Polish Airlines',
+    LX: 'SWISS',
+    MS: 'EgyptAir',
+    NH: 'ANA',
+    NZ: 'Air New Zealand',
+    OS: 'Austrian',
+    OZ: 'Asiana Airlines',
+    SA: 'South African Airways',
+    SK: 'Scandinavian Airlines',
+    SQ: 'Singapore Airlines',
+    TG: 'THAI',
+    TK: 'Turkish Airlines',
+    TP: 'TAP Portugal',
+    UA: 'United',
+    US: 'US Airways'
+  };
+
+  const memberAirlineGroup = document.getElementById('memberAirlineGroup');
+  const memberAirlineSelect = document.getElementById('memberAirlineSelect');
+
   const [dictionaryResponse, routesResponse] = await Promise.all([
     fetch('./source/dictionary.json'),
     fetch(`./source/${airlines.DL.file}`)
@@ -43,13 +71,15 @@ const headerMeta = document.getElementById('headerMeta');
       const destination = flight.TO.toUpperCase();
       const aircraftType = flight.EQP.toUpperCase();
       const family = familyByAircraft.get(aircraftType) || 'Undefined';
-      const key = JSON.stringify([origin, destination, family]);
+      const carrier = flight.AIRLINE ? String(flight.AIRLINE).toUpperCase() : 'ALL';
+      const key = JSON.stringify([origin, destination, family, carrier]);
       let route = routesByKey.get(key);
       if (!route) {
         route = {
           origin,
           destination,
           family,
+          carrier,
           flights: 0,
           flightDetails: [],
           aircraftTypes: new Set(),
@@ -68,7 +98,7 @@ const headerMeta = document.getElementById('headerMeta');
           aircraftType
         });
       }
-      const flightTime = flight.FLTTIME ?? flight['FLT TIME'];
+      const flightTime = flight.FLTTIME ?? flight['FLT TIME'] ?? '—';
       route.flightTimes.set(flightTime, (route.flightTimes.get(flightTime) || 0) + 1);
       route.distances.set(flight.DIST, (route.distances.get(flight.DIST) || 0) + 1);
     });
@@ -79,9 +109,9 @@ const headerMeta = document.getElementById('headerMeta');
         ...routeData,
         aircraftTypes: Array.from(route.aircraftTypes).sort(),
         flightTime: Array.from(flightTimes.entries())
-          .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0],
+          .sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])))[0][0],
         distance: Array.from(distances.entries())
-          .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0]
+          .sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])))[0][0]
       };
     });
     const airports = Array.from(new Set([
@@ -92,7 +122,10 @@ const headerMeta = document.getElementById('headerMeta');
     if (routes.some((route) => route.family === 'Undefined') && !families.includes('Undefined')) {
       families.push('Undefined');
     }
-    return { families, airports, routes, coordinates: dictionary.coordinates };
+    const carriers = Array.from(new Set(
+      routes.map((route) => route.carrier).filter((code) => code && code !== 'ALL')
+    )).sort();
+    return { families, carriers, airports, routes, coordinates: dictionary.coordinates };
   }
 
   let DATA = buildData(initialSchedule);
@@ -149,7 +182,8 @@ const headerMeta = document.getElementById('headerMeta');
 
   const state = {
     family: 'ALL',
-    origin: 'ATL'
+    origin: 'ATL',
+    memberAirline: 'ALL'
   };
 
   function projectRaw(lon, lat, projection) {
@@ -255,6 +289,34 @@ const headerMeta = document.getElementById('headerMeta');
     });
     familySelect.value = state.family;
 
+    const isStarAlliance = activeAirline === 'SA';
+    memberAirlineGroup.hidden = !isStarAlliance;
+    memberAirlineSelect.innerHTML = '';
+
+    const allCarriersOpt = document.createElement('option');
+    allCarriersOpt.value = 'ALL';
+    allCarriersOpt.textContent = 'All Airlines';
+    memberAirlineSelect.appendChild(allCarriersOpt);
+
+    if (isStarAlliance) {
+      const codes = Array.from(new Set([
+        ...Object.keys(STAR_ALLIANCE_AIRLINES),
+        ...(DATA.carriers || [])
+      ])).sort((a, b) =>
+        (STAR_ALLIANCE_AIRLINES[a] || a).localeCompare(STAR_ALLIANCE_AIRLINES[b] || b)
+      );
+
+      codes.forEach((code) => {
+        const opt = document.createElement('option');
+        opt.value = code;
+        opt.textContent = STAR_ALLIANCE_AIRLINES[code]
+          ? `${STAR_ALLIANCE_AIRLINES[code]} (${code})`
+          : code;
+        memberAirlineSelect.appendChild(opt);
+      });
+    }
+    memberAirlineSelect.value = state.memberAirline;
+
     airportDatalist.innerHTML = '';
     DATA.airports.forEach((code) => {
       const opt = document.createElement('option');
@@ -280,7 +342,14 @@ const headerMeta = document.getElementById('headerMeta');
   }
 
   function getFilteredRoutes() {
-    return DATA.routes.filter((route) => state.family === 'ALL' || route.family === state.family);
+    return DATA.routes.filter((route) => {
+      const matchesFamily = state.family === 'ALL' || route.family === state.family;
+      const matchesCarrier =
+        activeAirline !== 'SA' ||
+        state.memberAirline === 'ALL' ||
+        route.carrier === state.memberAirline;
+      return matchesFamily && matchesCarrier;
+    });
   }
 
   function showTooltip(evt, html) {
@@ -509,6 +578,11 @@ const headerMeta = document.getElementById('headerMeta');
     routeTableBody.appendChild(rowsFrag);
   }
 
+  memberAirlineSelect.addEventListener('change', (e) => {
+    state.memberAirline = e.target.value;
+    render();
+  });
+
   familySelect.addEventListener('change', (e) => {
     state.family = e.target.value;
     render();
@@ -522,8 +596,10 @@ const headerMeta = document.getElementById('headerMeta');
   clearBtn.addEventListener('click', () => {
     state.origin = '';
     state.family = 'ALL';
+    state.memberAirline = 'ALL';
     airportInput.value = '';
     familySelect.value = 'ALL';
+    memberAirlineSelect.value = 'ALL';
     render();
   });
 
@@ -542,6 +618,7 @@ const headerMeta = document.getElementById('headerMeta');
         const schedule = await response.json();
         DATA = buildData(schedule);
         activeAirline = nextAirline;
+        state.memberAirline = 'ALL';
         if (!DATA.routes.some((route) => route.origin === state.origin)) {
           state.origin = '';
           airportInput.value = '';

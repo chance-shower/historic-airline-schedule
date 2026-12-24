@@ -418,6 +418,14 @@ body {
   color: var(--delta-blue);
 }
 
+#memberAirlineGroup {
+  flex: 1 0 100%;
+}
+
+#memberAirlineGroup[hidden] {
+  display: none;
+}
+
 select,
 input[type="text"] {
   width: 100%;
