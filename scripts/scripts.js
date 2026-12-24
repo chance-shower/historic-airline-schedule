@@ -138,7 +138,7 @@ const headerMeta = document.getElementById('headerMeta');
   const TOP_RIGHT_INSET = [798, 55, 374, 155];
 
   const CONUS_PROJECTION = { type: 'albers', lon0: -96, lat0: 23, standard1: 29.5, standard2: 45.5 };
-  const EUROPE_PROJECTION = { type: 'albers', lon0: 14, lat0: 50, standard1: 42, standard2: 62 };
+  const EURASIA_INSET_PROJECTION = { type: 'equirectangular' };
 
   const BASE_MAP_REGIONS = [
     {
@@ -151,7 +151,7 @@ const headerMeta = document.getElementById('headerMeta');
       id: 'eurasia',
       extent: [-25, 180, -28, 75],
       viewport: TOP_RIGHT_INSET,
-      projection: { type: 'equirectangular' }
+      projection: EURASIA_INSET_PROJECTION
     },
     {
       id: 'alaska',
@@ -176,9 +176,9 @@ const headerMeta = document.getElementById('headerMeta');
   const EUROPE_SWAPPED_REGIONS = [
     {
       id: 'eurasia',
-      extent: [-15, 42, 34, 71],
+      extent: [-25, 180, -28, 75],
       viewport: MAIN_VIEWPORT,
-      projection: EUROPE_PROJECTION
+      projection: EURASIA_INSET_PROJECTION
     },
     {
       id: 'conus',
@@ -211,6 +211,8 @@ const headerMeta = document.getElementById('headerMeta');
   const airportDatalist = document.getElementById('airportDatalist');
   const clearBtn = document.getElementById('clearBtn');
   const mapStage = document.getElementById('mapStage');
+  const mapBase = document.getElementById('mapBase');
+  const mapSwapGroup = document.getElementById('mapSwapGroup');
   const arcsLayer = document.getElementById('mapArcsLayer');
   const nodesLayer = document.getElementById('mapNodesLayer');
   const tooltip = document.getElementById('mapTooltip');
@@ -393,14 +395,17 @@ const headerMeta = document.getElementById('headerMeta');
     footerMeta.textContent = `${airline.name} Route Explorer \u2022 ${airline.season} Schedule`;
     document.title = `${airline.name} — Route Map & Explorer`;
     document.getElementById('routeMapSvg').setAttribute('aria-label', `Interactive ${airline.name} route network map`);
-    document.getElementById('mapBase').setAttribute(
-      'href',
-      activeAirline === 'NW'
-        ? './source/map-land-northwest.svg'
-        : europeSwapActive
-          ? './source/map-land-europe-swap.svg'
-          : './source/map-land.svg'
-    );
+
+    if (mapSwapGroup) {
+      mapSwapGroup.hidden = !europeSwapActive;
+    }
+    if (mapBase) {
+      mapBase.setAttribute(
+        'href',
+        activeAirline === 'NW' ? './source/map-land-northwest.svg' : './source/map-land.svg'
+      );
+    }
+
     airlineButtons.forEach((button) => {
       button.setAttribute('aria-pressed', String(button.dataset.airline === activeAirline));
     });
