@@ -18,6 +18,18 @@
         ["ATR Family","AT7","AT4","AT5","ATR"],
         ["Undefined"]
     ],
+
+    "carrierRegions": {
+        "BD": "europe",
+        "JK": "europe",
+        "LH": "europe",
+        "LO": "europe",
+        "LX": "europe",
+        "OS": "europe",
+        "SK": "europe",
+        "TP": "europe"
+    },
+
     "airports": [
         "ABE",
         "ABQ",
