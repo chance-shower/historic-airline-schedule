@@ -1,7 +1,9 @@
 {
     "families": [
+        ["Airbus A300 Family","AB6","AB4","ABY"],
         ["Airbus A320 Family","318","319","320","321"],
         ["Airbus A330 Family","330","332","333"],
+        ["Airbus A340 Family","340","343","344","345","346"],
         ["Boeing 737 Family (Classic)","732","733","734","735","73C","73E"],
         ["Boeing 737 Family (NG)","736","73W","738","739","73H","737","73G","73J"],
         ["Boeing 747 Family","742","743","744","74E","74L","747"],
@@ -13,6 +15,7 @@
         ["Embraer Jet Family","E70","E7W","E75","ER3","ERD","ER4","ERJ"],
         ["MD-80 / DC-9 Family","DC9","D91","D92","D93","D94","D95","M80","M81","M82","M83","M87","M88","M90"],
         ["Saab 340","SF3"],
+        ["ATR Family","AT7","AT4","AT5","ATR"],
         ["Undefined"]
     ],
     "airports": [
