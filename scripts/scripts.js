@@ -4,7 +4,8 @@ const headerMeta = document.getElementById('headerMeta');
   const airlines = {
     DL: { name: 'Delta Air Lines', file: 'DL-Winter-11.json', season: 'Winter 2011/12' },
     NW: { name: 'Northwest Airlines', file: 'NW-Winter-08.json', season: 'Winter 2008/09' },
-    AA: { name: 'American Airlines', file: 'AA-Winter-07.json', season: 'Winter 2006/07'}
+    AA: { name: 'American Airlines', file: 'AA-Winter-07.json', season: 'Winter 2006/07'},
+    SA: { name: 'Star Alliance', file: 'STARALLIANCE-08.json', season: 'Summer 2008'}
   };
   const [dictionaryResponse, routesResponse] = await Promise.all([
     fetch('./source/dictionary.json'),

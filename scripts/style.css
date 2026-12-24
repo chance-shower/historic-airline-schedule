@@ -181,6 +181,63 @@
   --font-ui: 'Open Sans', Arial, sans-serif;
 }
 
+:root[data-airline="SA"] {
+  --delta-blue: #c8c7c7 ;
+  --delta-dark-blue: #9a9a9a ;
+  --delta-light-blue: #e6e6e6 ;
+  --delta-red: #3f3f3f;
+  --delta-red-dark: #262626;
+  --delta-green: #94A545;
+  --delta-orange: #EA8A1A;
+  --delta-yellow: #D7C700;
+  --delta-purple: #B090B0;
+
+  --page-bg: #CED6DA;
+  --page-bg-top: #CED6DA;
+  --panel-bg: #fff;
+  --border-input: #C30019;
+  --row-alt: #F6F8FB;
+  --row-hover: #EAF0F8;
+  --text-main: #1E293B;
+  --text-muted: #52637A;
+  --header-top: #fff;
+  --header-mid: #fff;
+  --header-bottom: #fff;
+  --header-text: #000;
+  --header-title: #000;
+  --panel-top: #C30019;
+  --panel-bottom: #C30019;
+  --panel-rule: #002A50;
+  --panel-text: #FFFFFF;
+  --control-top: #FFFFFF;
+  --control-bottom: #F3F6FA;
+  --button-top: #004385;
+  --button-bottom: #003366;
+  --button-hover-top: #C30019;
+  --button-hover-bottom: #C30019;
+  --button-text: #FFFFFF;
+  --toggle-text: #FFFFFF;
+  --toggle-active-bg: #194F90;
+  --toggle-active-text: #fff;
+  --table-head-bg: #C30019;
+  --table-head-text: #FFFFFF;
+  --brand-meta: #727272;
+  --panel-legend: #E2ECF7;
+  --map-bg: #E9EFF5;
+  --map-route: #52789A;
+  --map-route-inter: #71879B;
+  --map-label: #173A5E;
+  --map-node: #FFFFFF;
+  --map-badge-bg: #E8EEF6;
+  --map-badge-border: #C5D2E3;
+  --map-row-border: #E2E8F0;
+  --toggle-bg: #fff;
+  --toggle-border: #194F90;
+  --panel-shadow: rgba(0, 42, 80, 0.11);
+  --tooltip-bg: rgba(0, 42, 80, 0.95);
+  --font-ui: 'Open Sans', Arial, sans-serif;
+}
+
 * { box-sizing: border-box; }
 
 body {
