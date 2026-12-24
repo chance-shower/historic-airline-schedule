@@ -192,21 +192,21 @@
   --delta-yellow: #D7C700;
   --delta-purple: #B090B0;
 
-  --page-bg: #CED6DA;
-  --page-bg-top: #CED6DA;
+  --page-bg: #c8c7c7;
+  --page-bg-top: #9a9a9a;
   --panel-bg: #fff;
-  --border-input: #C30019;
+  --border-input: #3f3f3f;
   --row-alt: #F6F8FB;
   --row-hover: #EAF0F8;
   --text-main: #1E293B;
-  --text-muted: #52637A;
+  --text-muted: #747475;
   --header-top: #fff;
   --header-mid: #fff;
   --header-bottom: #fff;
   --header-text: #000;
   --header-title: #000;
-  --panel-top: #C30019;
-  --panel-bottom: #C30019;
+  --panel-top: #3f3f3f;
+  --panel-bottom: #3f3f3f;
   --panel-rule: #002A50;
   --panel-text: #FFFFFF;
   --control-top: #FFFFFF;
@@ -432,7 +432,7 @@ input[type="text"] {
   height: 36px;
   padding: 6px 10px;
   font-family: var(--font-ui);
-  font-size: 0.9rem;
+  font-size: 16px;
   color: var(--text-main);
   background-color: #FFFFFF;
   border: 1px solid var(--border-input);
@@ -697,4 +697,6 @@ table.route-table > tbody > tr.flight-details-row > td {
   .btn-clear { width: 100%; }
   table.route-table thead th,
   table.route-table tbody td { padding: 8px 10px; }
+  .map-stage svg { min-width: 0; width: 100%; }
+  .portal-container { gap: 10px; }
 }
