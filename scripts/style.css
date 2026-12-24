@@ -125,9 +125,9 @@
 }
 
 :root[data-airline="AA"] {
-  --delta-blue: #194F90 ;
-  --delta-dark-blue: #194F90 ;
-  --delta-light-blue: #0D73B1 ;
+  --delta-blue: #194F90;
+  --delta-dark-blue: #194F90;
+  --delta-light-blue: #0D73B1;
   --delta-red: #C30019;
   --delta-red-dark: #C30019;
   --delta-green: #94A545;
@@ -182,9 +182,9 @@
 }
 
 :root[data-airline="SA"] {
-  --delta-blue: #c8c7c7 ;
-  --delta-dark-blue: #9a9a9a ;
-  --delta-light-blue: #e6e6e6 ;
+  --delta-blue: #c8c7c7;
+  --delta-dark-blue: #9a9a9a;
+  --delta-light-blue: #e6e6e6;
   --delta-red: #3f3f3f;
   --delta-red-dark: #262626;
   --delta-green: #94A545;
@@ -289,12 +289,10 @@ body {
   background-repeat: no-repeat;
   background-position: center;
   background-size: contain;
-  /* Default (DL) keeps the red Delta widget triangle */
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolygon points='12,2 22,20 2,20' fill='%23C01933'/%3E%3C/svg%3E");
 }
 
 :root[data-airline="NW"] .brand-widget {
-  /* Fallback / placeholder or swap with your NW SVG path */
   background-image: url("/historic-airline-schedule/source/logo-nw.svg");
 }
 
@@ -515,7 +513,6 @@ input[type="text"] {
 :root[data-map-layout="europe-swap"] #mapSwapGroup {
   display: inline;
 }
-
 
 .route-arc {
   fill: none;

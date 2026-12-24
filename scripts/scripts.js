@@ -138,7 +138,7 @@ const headerMeta = document.getElementById('headerMeta');
   const TOP_RIGHT_INSET = [798, 55, 374, 155];
 
   const CONUS_PROJECTION = { type: 'albers', lon0: -96, lat0: 23, standard1: 29.5, standard2: 45.5 };
-  const EURASIA_INSET_PROJECTION = { type: 'equirectangular' };
+  const EUROPE_PROJECTION = { type: 'albers', lon0: 14, lat0: 50, standard1: 42, standard2: 62 };
 
   const BASE_MAP_REGIONS = [
     {
@@ -151,7 +151,7 @@ const headerMeta = document.getElementById('headerMeta');
       id: 'eurasia',
       extent: [-25, 180, -28, 75],
       viewport: TOP_RIGHT_INSET,
-      projection: EURASIA_INSET_PROJECTION
+      projection: { type: 'equirectangular' }
     },
     {
       id: 'alaska',
@@ -176,9 +176,9 @@ const headerMeta = document.getElementById('headerMeta');
   const EUROPE_SWAPPED_REGIONS = [
     {
       id: 'eurasia',
-      extent: [-12, 28, 35, 65],
+      extent: [-15, 32, 35, 68],
       viewport: MAIN_VIEWPORT,
-      projection: EURASIA_INSET_PROJECTION
+      projection: EUROPE_PROJECTION
     },
     {
       id: 'conus',
@@ -390,7 +390,7 @@ const headerMeta = document.getElementById('headerMeta');
     headerMeta.textContent = `${DATA.routes.length.toLocaleString()} route/family entries \u2022 ${DATA.airports.length} airports`;
     brandTitle.textContent = `${airline.name.replace(' Airlines', '')} Route Map & Explorer`;
     mapPanelTitle.textContent = europeSwapActive
-      ? `${STAR_ALLIANCE_AIRLINES[state.memberAirline] || state.memberAirline} — Europe / North America Swap`
+      ? `${STAR_ALLIANCE_AIRLINES[state.memberAirline] || state.memberAirline} — Western Europe / North America Swap`
       : `${airline.name} Route Map`;
     footerMeta.textContent = `${airline.name} Route Explorer \u2022 ${airline.season} Schedule`;
     document.title = `${airline.name} — Route Map & Explorer`;
