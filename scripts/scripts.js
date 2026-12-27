@@ -8,6 +8,11 @@ const headerMeta = document.getElementById('headerMeta');
     SA: { name: 'Star Alliance', file: 'STARALLIANCE-08.json', season: 'Summer 2008' }
   };
 
+  const DELTA_SCHEDULES = {
+    'DL-Winter-11.json': 'Winter 2011',
+    'DL-summer-17.json': 'Summer 2017'
+  };
+
   const STAR_ALLIANCE_AIRLINES = {
     AC: 'Air Canada',
     BD: 'bmi',
@@ -32,6 +37,8 @@ const headerMeta = document.getElementById('headerMeta');
     US: 'US Airways'
   };
 
+  const deltaScheduleGroup = document.getElementById('deltaScheduleGroup');
+  const deltaScheduleSelect = document.getElementById('deltaScheduleSelect');
   const memberAirlineGroup = document.getElementById('memberAirlineGroup');
   const memberAirlineSelect = document.getElementById('memberAirlineSelect');
 
@@ -131,6 +138,7 @@ const headerMeta = document.getElementById('headerMeta');
 
   let DATA = buildData(initialSchedule);
   let activeAirline = 'DL';
+  let activeDeltaFile = airlines.DL.file;
 
   const MAP_REGIONS = [
     {
@@ -187,6 +195,13 @@ const headerMeta = document.getElementById('headerMeta');
     origin: '',
     memberAirline: 'ALL'
   };
+
+  function getActiveSeasonLabel() {
+    if (activeAirline === 'DL') {
+      return DELTA_SCHEDULES[activeDeltaFile] || airlines.DL.season;
+    }
+    return airlines[activeAirline].season;
+  }
 
   function projectRaw(lon, lat, projection) {
     if (projection.type === 'equirectangular') return [lon, lat];
@@ -291,6 +306,19 @@ const headerMeta = document.getElementById('headerMeta');
     });
     familySelect.value = state.family;
 
+    const isDelta = activeAirline === 'DL';
+    deltaScheduleGroup.hidden = !isDelta;
+    deltaScheduleSelect.innerHTML = '';
+    if (isDelta) {
+      Object.entries(DELTA_SCHEDULES).forEach(([file, label]) => {
+        const opt = document.createElement('option');
+        opt.value = file;
+        opt.textContent = label;
+        deltaScheduleSelect.appendChild(opt);
+      });
+      deltaScheduleSelect.value = activeDeltaFile;
+    }
+
     const isStarAlliance = activeAirline === 'SA';
     memberAirlineGroup.hidden = !isStarAlliance;
     memberAirlineSelect.innerHTML = '';
@@ -327,12 +355,13 @@ const headerMeta = document.getElementById('headerMeta');
     });
 
     const airline = airlines[activeAirline];
+    const seasonLabel = getActiveSeasonLabel();
     document.documentElement.dataset.airline = activeAirline;
     document.documentElement.dataset.mapLayout = 'default';
     headerMeta.textContent = `${DATA.routes.length.toLocaleString()} route/family entries \u2022 ${DATA.airports.length} airports`;
     brandTitle.textContent = `${airline.name.replace(' Airlines', '')} Route Map & Explorer`;
     mapPanelTitle.textContent = `${airline.name} Route Map`;
-    footerMeta.textContent = `${airline.name} Route Explorer \u2022 ${airline.season} Schedule`;
+    footerMeta.textContent = `${airline.name} Route Explorer \u2022 ${seasonLabel} Schedule`;
     document.title = `${airline.name} — Route Map & Explorer`;
     document.getElementById('routeMapSvg').setAttribute('aria-label', `Interactive ${airline.name} route network map`);
 
@@ -585,6 +614,40 @@ const headerMeta = document.getElementById('headerMeta');
     routeTableBody.appendChild(rowsFrag);
   }
 
+  deltaScheduleSelect.addEventListener('change', async (e) => {
+    const nextFile = e.target.value;
+    if (!nextFile || nextFile === activeDeltaFile) return;
+
+    const prevFile = activeDeltaFile;
+    deltaScheduleSelect.disabled = true;
+    airlineButtons.forEach((toggle) => { toggle.disabled = true; });
+    headerMeta.textContent = `Loading Delta Air Lines (${DELTA_SCHEDULES[nextFile] || nextFile}) schedule...`;
+
+    try {
+      const response = await fetch(`./source/${nextFile}`);
+      if (!response.ok) {
+        throw new Error(`Failed to load ${nextFile}: ${response.status}`);
+      }
+      const schedule = await response.json();
+      DATA = buildData(schedule);
+      activeDeltaFile = nextFile;
+      state.family = 'ALL';
+      if (!DATA.routes.some((route) => route.origin === state.origin)) {
+        state.origin = '';
+        airportInput.value = '';
+      }
+      populateControls();
+      render();
+    } catch (error) {
+      console.error(`Unable to load Delta schedule ${nextFile}:`, error);
+      deltaScheduleSelect.value = prevFile;
+      headerMeta.textContent = `Unable to load Delta Air Lines schedule.`;
+    } finally {
+      deltaScheduleSelect.disabled = false;
+      airlineButtons.forEach((toggle) => { toggle.disabled = false; });
+    }
+  });
+
   memberAirlineSelect.addEventListener('change', (e) => {
     state.memberAirline = e.target.value;
     render();
@@ -613,19 +676,22 @@ const headerMeta = document.getElementById('headerMeta');
   airlineButtons.forEach((button) => {
     button.addEventListener('click', async () => {
       const nextAirline = button.dataset.airline;
-      if (nextAirline === activeAirline) return;
+      const targetFile = nextAirline === 'DL' ? activeDeltaFile : airlines[nextAirline].file;
+      if (nextAirline === activeAirline && (!DATA.routes.length || targetFile === activeDeltaFile)) return;
 
       airlineButtons.forEach((toggle) => { toggle.disabled = true; });
+      deltaScheduleSelect.disabled = true;
       headerMeta.textContent = `Loading ${airlines[nextAirline].name} schedule...`;
       try {
-        const response = await fetch(`./source/${airlines[nextAirline].file}`);
+        const response = await fetch(`./source/${targetFile}`);
         if (!response.ok) {
-          throw new Error(`Failed to load ${airlines[nextAirline].file}: ${response.status}`);
+          throw new Error(`Failed to load ${targetFile}: ${response.status}`);
         }
         const schedule = await response.json();
         DATA = buildData(schedule);
         activeAirline = nextAirline;
         state.memberAirline = 'ALL';
+        state.family = 'ALL';
         if (!DATA.routes.some((route) => route.origin === state.origin)) {
           state.origin = '';
           airportInput.value = '';
@@ -637,6 +703,7 @@ const headerMeta = document.getElementById('headerMeta');
         headerMeta.textContent = `Unable to load ${airlines[nextAirline].name} schedule.`;
       } finally {
         airlineButtons.forEach((toggle) => { toggle.disabled = false; });
+        deltaScheduleSelect.disabled = false;
       }
     });
   });

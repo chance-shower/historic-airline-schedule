@@ -430,10 +430,12 @@ body {
   color: var(--delta-blue);
 }
 
+#deltaScheduleGroup,
 #memberAirlineGroup {
   flex: 1 0 100%;
 }
 
+#deltaScheduleGroup[hidden],
 #memberAirlineGroup[hidden] {
   display: none;
 }
@@ -501,7 +503,6 @@ input[type="text"] {
   min-width: 760px;
   height: auto;
 }
-
 
 .route-arc {
   fill: none;
