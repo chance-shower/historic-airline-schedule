@@ -10,7 +10,7 @@ const headerMeta = document.getElementById('headerMeta');
 
   const DELTA_SCHEDULES = {
     'DL-Winter-11.json': 'Winter 2011',
-    'DL-summer-17.json': 'Summer 2017'
+    'DL-summer-16.json': 'Summer 2016'
   };
 
   const STAR_ALLIANCE_AIRLINES = {
