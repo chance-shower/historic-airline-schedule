@@ -28,6 +28,7 @@ const headerMeta = document.getElementById('headerMeta');
     AC: 'Air Canada',
     BD: 'bmi',
     CA: 'Air China',
+    CO: 'Continental',
     FM: 'Shanghai Airlines',
     JK: 'Spanair',
     LH: 'Lufthansa',
