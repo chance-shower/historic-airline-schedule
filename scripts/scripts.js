@@ -18,6 +18,12 @@ const headerMeta = document.getElementById('headerMeta');
     'DL-winter-18.json': 'Winter 2018'
   };
 
+  const STAR_ALLIANCE_SCHEDULES = {
+    'STARALLIANCE-08.json': 'Summer 2008',
+    'staralliance-09.json': '2009',
+    'staralliance-11.json': '2011'
+  };
+
   const STAR_ALLIANCE_AIRLINES = {
     AC: 'Air Canada',
     BD: 'bmi',
@@ -46,6 +52,8 @@ const headerMeta = document.getElementById('headerMeta');
   const deltaScheduleSelect = document.getElementById('deltaScheduleSelect');
   const memberAirlineGroup = document.getElementById('memberAirlineGroup');
   const memberAirlineSelect = document.getElementById('memberAirlineSelect');
+  const starAllianceScheduleGroup = document.getElementById('starAllianceScheduleGroup');
+  const starAllianceScheduleSelect = document.getElementById('starAllianceScheduleSelect');
 
   const [dictionaryResponse, routesResponse] = await Promise.all([
     fetch('./source/dictionary.json'),
@@ -144,6 +152,7 @@ const headerMeta = document.getElementById('headerMeta');
   let DATA = buildData(initialSchedule);
   let activeAirline = 'DL';
   let activeDeltaFile = airlines.DL.file;
+  let activeStarAllianceFile = airlines.SA.file;
 
   const MAP_REGIONS = [
     {
@@ -204,6 +213,9 @@ const headerMeta = document.getElementById('headerMeta');
   function getActiveSeasonLabel() {
     if (activeAirline === 'DL') {
       return DELTA_SCHEDULES[activeDeltaFile] || airlines.DL.season;
+    }
+    if (activeAirline === 'SA') {
+      return STAR_ALLIANCE_SCHEDULES[activeStarAllianceFile] || airlines.SA.season;
     }
     return airlines[activeAirline].season;
   }
@@ -327,6 +339,8 @@ const headerMeta = document.getElementById('headerMeta');
     const isStarAlliance = activeAirline === 'SA';
     memberAirlineGroup.hidden = !isStarAlliance;
     memberAirlineSelect.innerHTML = '';
+    starAllianceScheduleGroup.hidden = !isStarAlliance;
+    starAllianceScheduleSelect.innerHTML = '';
 
     const allCarriersOpt = document.createElement('option');
     allCarriersOpt.value = 'ALL';
@@ -334,6 +348,14 @@ const headerMeta = document.getElementById('headerMeta');
     memberAirlineSelect.appendChild(allCarriersOpt);
 
     if (isStarAlliance) {
+      Object.entries(STAR_ALLIANCE_SCHEDULES).forEach(([file, label]) => {
+        const opt = document.createElement('option');
+        opt.value = file;
+        opt.textContent = label;
+        starAllianceScheduleSelect.appendChild(opt);
+      });
+      starAllianceScheduleSelect.value = activeStarAllianceFile;
+
       const codes = Array.from(new Set([
         ...Object.keys(STAR_ALLIANCE_AIRLINES),
         ...(DATA.carriers || [])
@@ -653,6 +675,40 @@ const headerMeta = document.getElementById('headerMeta');
     }
   });
 
+  starAllianceScheduleSelect.addEventListener('change', async (e) => {
+    const nextFile = e.target.value;
+    if (!nextFile || nextFile === activeStarAllianceFile) return;
+
+    const prevFile = activeStarAllianceFile;
+    starAllianceScheduleSelect.disabled = true;
+    airlineButtons.forEach((toggle) => { toggle.disabled = true; });
+    headerMeta.textContent = `Loading Star Alliance (${STAR_ALLIANCE_SCHEDULES[nextFile] || nextFile}) schedule...`;
+
+    try {
+      const response = await fetch(`./source/${nextFile}`);
+      if (!response.ok) {
+        throw new Error(`Failed to load ${nextFile}: ${response.status}`);
+      }
+      const schedule = await response.json();
+      DATA = buildData(schedule);
+      activeStarAllianceFile = nextFile;
+      state.family = 'ALL';
+      if (!DATA.routes.some((route) => route.origin === state.origin)) {
+        state.origin = '';
+        airportInput.value = '';
+      }
+      populateControls();
+      render();
+    } catch (error) {
+      console.error(`Unable to load Star Alliance schedule ${nextFile}:`, error);
+      starAllianceScheduleSelect.value = prevFile;
+      headerMeta.textContent = `Unable to load Star Alliance schedule.`;
+    } finally {
+      starAllianceScheduleSelect.disabled = false;
+      airlineButtons.forEach((toggle) => { toggle.disabled = false; });
+    }
+  });
+
   memberAirlineSelect.addEventListener('change', (e) => {
     state.memberAirline = e.target.value;
     render();
@@ -681,11 +737,15 @@ const headerMeta = document.getElementById('headerMeta');
   airlineButtons.forEach((button) => {
     button.addEventListener('click', async () => {
       const nextAirline = button.dataset.airline;
-      const targetFile = nextAirline === 'DL' ? activeDeltaFile : airlines[nextAirline].file;
-      if (nextAirline === activeAirline && (!DATA.routes.length || targetFile === activeDeltaFile)) return;
+      const targetFile =
+        nextAirline === 'DL' ? activeDeltaFile :
+        nextAirline === 'SA' ? activeStarAllianceFile :
+        airlines[nextAirline].file;
+      if (nextAirline === activeAirline && DATA.routes.length) return;
 
       airlineButtons.forEach((toggle) => { toggle.disabled = true; });
       deltaScheduleSelect.disabled = true;
+      starAllianceScheduleSelect.disabled = true;
       headerMeta.textContent = `Loading ${airlines[nextAirline].name} schedule...`;
       try {
         const response = await fetch(`./source/${targetFile}`);
@@ -709,6 +769,7 @@ const headerMeta = document.getElementById('headerMeta');
       } finally {
         airlineButtons.forEach((toggle) => { toggle.disabled = false; });
         deltaScheduleSelect.disabled = false;
+        starAllianceScheduleSelect.disabled = false;
       }
     });
   });

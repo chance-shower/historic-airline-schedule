@@ -431,12 +431,14 @@ body {
 }
 
 #deltaScheduleGroup,
-#memberAirlineGroup {
+#memberAirlineGroup,
+#starAllianceScheduleGroup {
   flex: 1 0 100%;
 }
 
 #deltaScheduleGroup[hidden],
-#memberAirlineGroup[hidden] {
+#memberAirlineGroup[hidden],
+#starAllianceScheduleGroup[hidden] {
   display: none;
 }
 
