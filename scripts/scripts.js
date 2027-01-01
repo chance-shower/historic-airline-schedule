@@ -21,7 +21,8 @@ const headerMeta = document.getElementById('headerMeta');
   const STAR_ALLIANCE_SCHEDULES = {
     'STARALLIANCE-08.json': 'Summer 2008',
     'staralliance-09.json': '2009',
-    'staralliance-11.json': '2011'
+    'staralliance-11.json': '2011',
+    'staralliance-12.json': '2012'
   };
 
   const STAR_ALLIANCE_AIRLINES = {
