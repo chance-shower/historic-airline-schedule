@@ -445,7 +445,6 @@ body {
   display: none;
 }
 
-
 select,
 input[type="text"] {
   width: 100%;
@@ -700,6 +699,31 @@ table.route-table > tbody > tr.flight-details-row > td {
   color: var(--text-muted);
   padding: 18px 14px;
   font-style: italic;
+}
+
+.load-more-row > td {
+  text-align: center;
+  padding: 12px 14px;
+  background: var(--row-alt);
+}
+
+.load-more-btn {
+  padding: 7px 14px;
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--button-text);
+  background: linear-gradient(180deg, var(--button-top) 0%, var(--button-bottom) 100%);
+  border: 1px solid var(--delta-dark-blue);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.load-more-btn:hover,
+.load-more-btn:focus-visible {
+  background: linear-gradient(180deg, var(--button-hover-top) 0%, var(--button-hover-bottom) 100%);
+  border-color: var(--delta-red-dark);
+  outline: none;
 }
 
 .portal-footer {

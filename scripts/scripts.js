@@ -51,6 +51,8 @@ const headerMeta = document.getElementById('headerMeta');
     US: 'US Airways'
   };
 
+  const TABLE_ROW_STEP = 250;
+
   const deltaScheduleGroup = document.getElementById('deltaScheduleGroup');
   const deltaScheduleSelect = document.getElementById('deltaScheduleSelect');
   const memberAirlineGroup = document.getElementById('memberAirlineGroup');
@@ -84,84 +86,6 @@ const headerMeta = document.getElementById('headerMeta');
     aircraftTypes.forEach((type) => familyByAircraft.set(type, family));
   });
 
-  function buildData(schedule) {
-    const scheduledPairs = new Set(schedule.map((flight) =>
-      JSON.stringify([flight.FROM.toUpperCase(), flight.TO.toUpperCase()])
-    ));
-    const reciprocalSchedule = schedule.flatMap((flight) => {
-      const origin = flight.FROM.toUpperCase();
-      const destination = flight.TO.toUpperCase();
-      if (scheduledPairs.has(JSON.stringify([destination, origin]))) return [flight];
-      return [flight, { ...flight, FROM: flight.TO, TO: flight.FROM, inferredReciprocal: true }];
-    });
-    const routesByKey = new Map();
-    reciprocalSchedule.forEach((flight) => {
-      const origin = flight.FROM.toUpperCase();
-      const destination = flight.TO.toUpperCase();
-      const aircraftType = flight.EQP.toUpperCase();
-      const family = familyByAircraft.get(aircraftType) || 'Undefined';
-      const carrier = flight.AIRLINE ? String(flight.AIRLINE).toUpperCase() : 'ALL';
-      const key = JSON.stringify([origin, destination, family, carrier]);
-      let route = routesByKey.get(key);
-      if (!route) {
-        route = {
-          origin,
-          destination,
-          family,
-          carrier,
-          flights: 0,
-          flightDetails: [],
-          aircraftTypes: new Set(),
-          flightTimes: new Map(),
-          distances: new Map()
-        };
-        routesByKey.set(key, route);
-      }
-      route.flights += 1;
-      route.aircraftTypes.add(aircraftType);
-      if (!flight.inferredReciprocal) {
-        route.flightDetails.push({
-          flightNumber: flight.FLT,
-          departure: flight.DEP,
-          arrival: flight.ARR,
-          aircraftType
-        });
-      }
-      const flightTime = flight.FLTTIME ?? flight['FLT TIME'] ?? '—';
-      route.flightTimes.set(flightTime, (route.flightTimes.get(flightTime) || 0) + 1);
-      route.distances.set(flight.DIST, (route.distances.get(flight.DIST) || 0) + 1);
-    });
-
-    const routes = Array.from(routesByKey.values(), (route) => {
-      const { distances, flightTimes, ...routeData } = route;
-      return {
-        ...routeData,
-        aircraftTypes: Array.from(route.aircraftTypes).sort(),
-        flightTime: Array.from(flightTimes.entries())
-          .sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])))[0][0],
-        distance: Array.from(distances.entries())
-          .sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])))[0][0]
-      };
-    });
-    const airports = Array.from(new Set([
-      ...dictionary.airports.map((code) => code.toUpperCase()),
-      ...schedule.flatMap((flight) => [flight.FROM.toUpperCase(), flight.TO.toUpperCase()])
-    ])).filter((code) => dictionary.coordinates[code]).sort();
-    const families = dictionary.families.map(([family]) => family);
-    if (routes.some((route) => route.family === 'Undefined') && !families.includes('Undefined')) {
-      families.push('Undefined');
-    }
-    const carriers = Array.from(new Set(
-      routes.map((route) => route.carrier).filter((code) => code && code !== 'ALL')
-    )).sort();
-    return { families, carriers, airports, routes, coordinates: dictionary.coordinates };
-  }
-
-  let DATA = buildData(initialSchedule);
-  let activeAirline = 'DL';
-  let activeDeltaFile = airlines.DL.file;
-  let activeStarAllianceFile = airlines.SA.file;
-
   const MAP_REGIONS = [
     {
       id: 'conus',
@@ -194,48 +118,6 @@ const headerMeta = document.getElementById('headerMeta');
       projection: { type: 'albers', lon0: -60, lat0: -30, standard1: -5, standard2: -42 }
     }
   ];
-
-  const familySelect = document.getElementById('familySelect');
-  const airportInput = document.getElementById('airportInput');
-  const airportDatalist = document.getElementById('airportDatalist');
-  const clearBtn = document.getElementById('clearBtn');
-  const mapStage = document.getElementById('mapStage');
-  const mapBase = document.getElementById('mapBase');
-  const arcsLayer = document.getElementById('mapArcsLayer');
-  const nodesLayer = document.getElementById('mapNodesLayer');
-  const tooltip = document.getElementById('mapTooltip');
-  const routeListTitle = document.getElementById('routeListTitle');
-  const routeListMeta = document.getElementById('routeListMeta');
-  const routeTableBody = document.getElementById('routeTableBody');
-  const brandTitle = document.getElementById('brandTitle');
-  const mapPanelTitle = document.getElementById('mapPanelTitle');
-  const footerMeta = document.getElementById('footerMeta');
-  const airlineButtons = Array.from(document.querySelectorAll('.airline-toggle button'));
-
-  const state = {
-    family: 'ALL',
-    origin: '',
-    memberAirline: 'ALL',
-    openflightsAirlines: '',
-    openflightsAircraft: ''
-  };
-
-  function parseCsvCodes(value) {
-    return String(value || '')
-      .split(',')
-      .map((item) => item.trim().toUpperCase())
-      .filter(Boolean);
-  }
-
-  function getActiveSeasonLabel() {
-    if (activeAirline === 'DL') {
-      return DELTA_SCHEDULES[activeDeltaFile] || airlines.DL.season;
-    }
-    if (activeAirline === 'SA') {
-      return STAR_ALLIANCE_SCHEDULES[activeStarAllianceFile] || airlines.SA.season;
-    }
-    return airlines[activeAirline].season;
-  }
 
   function projectRaw(lon, lat, projection) {
     if (projection.type === 'equirectangular') return [lon, lat];
@@ -302,9 +184,161 @@ const headerMeta = document.getElementById('headerMeta');
     return null;
   }
 
+  let coordCache = new Map();
+
+  function buildData(schedule) {
+    coordCache = new Map();
+
+    const scheduledPairs = new Set();
+    for (let i = 0; i < schedule.length; i++) {
+      const flight = schedule[i];
+      scheduledPairs.add(`${flight.FROM.toUpperCase()}|${flight.TO.toUpperCase()}`);
+    }
+
+    const routesByKey = new Map();
+    const airportSet = new Set();
+    for (let i = 0; i < dictionary.airports.length; i++) {
+      airportSet.add(dictionary.airports[i].toUpperCase());
+    }
+
+    const addFlightToRoute = (origin, destination, aircraftType, carrier, flight, isInferred) => {
+      airportSet.add(origin);
+      airportSet.add(destination);
+      const family = familyByAircraft.get(aircraftType) || 'Undefined';
+      const key = `${origin}|${destination}|${family}|${carrier}`;
+      let route = routesByKey.get(key);
+      if (!route) {
+        route = {
+          origin,
+          destination,
+          family,
+          carrier,
+          flights: 0,
+          flightDetails: [],
+          aircraftTypes: new Set(),
+          flightTimes: new Map(),
+          distances: new Map()
+        };
+        routesByKey.set(key, route);
+      }
+      route.flights += 1;
+      route.aircraftTypes.add(aircraftType);
+      if (!isInferred) {
+        route.flightDetails.push({
+          flightNumber: flight.FLT,
+          departure: flight.DEP,
+          arrival: flight.ARR,
+          aircraftType
+        });
+      }
+      const flightTime = flight.FLTTIME ?? flight['FLT TIME'] ?? '—';
+      route.flightTimes.set(flightTime, (route.flightTimes.get(flightTime) || 0) + 1);
+      route.distances.set(flight.DIST, (route.distances.get(flight.DIST) || 0) + 1);
+    };
+
+    for (let i = 0; i < schedule.length; i++) {
+      const flight = schedule[i];
+      const origin = flight.FROM.toUpperCase();
+      const destination = flight.TO.toUpperCase();
+      const aircraftType = flight.EQP.toUpperCase();
+      const carrier = flight.AIRLINE ? String(flight.AIRLINE).toUpperCase() : 'ALL';
+
+      addFlightToRoute(origin, destination, aircraftType, carrier, flight, false);
+      if (!scheduledPairs.has(`${destination}|${origin}`)) {
+        addFlightToRoute(destination, origin, aircraftType, carrier, flight, true);
+      }
+    }
+
+    const routes = Array.from(routesByKey.values(), (route) => {
+      const { distances, flightTimes, ...routeData } = route;
+      return {
+        ...routeData,
+        aircraftTypes: Array.from(route.aircraftTypes).sort(),
+        flightTime: Array.from(flightTimes.entries())
+          .sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])))[0][0],
+        distance: Array.from(distances.entries())
+          .sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])))[0][0]
+      };
+    });
+
+    const airports = Array.from(airportSet)
+      .filter((code) => dictionary.coordinates[code])
+      .sort();
+
+    const families = dictionary.families.map(([family]) => family);
+    if (routes.some((route) => route.family === 'Undefined') && !families.includes('Undefined')) {
+      families.push('Undefined');
+    }
+
+    const carriers = Array.from(new Set(
+      routes.map((route) => route.carrier).filter((code) => code && code !== 'ALL')
+    )).sort();
+
+    return { families, carriers, airports, routes, coordinates: dictionary.coordinates };
+  }
+
+  let DATA = buildData(initialSchedule);
+  let activeAirline = 'DL';
+  let activeDeltaFile = airlines.DL.file;
+  let activeStarAllianceFile = airlines.SA.file;
+  let tableRowLimit = TABLE_ROW_STEP;
+
+  const familySelect = document.getElementById('familySelect');
+  const airportInput = document.getElementById('airportInput');
+  const airportDatalist = document.getElementById('airportDatalist');
+  const clearBtn = document.getElementById('clearBtn');
+  const mapStage = document.getElementById('mapStage');
+  const mapBase = document.getElementById('mapBase');
+  const arcsLayer = document.getElementById('mapArcsLayer');
+  const nodesLayer = document.getElementById('mapNodesLayer');
+  const tooltip = document.getElementById('mapTooltip');
+  const routeListTitle = document.getElementById('routeListTitle');
+  const routeListMeta = document.getElementById('routeListMeta');
+  const routeTableBody = document.getElementById('routeTableBody');
+  const brandTitle = document.getElementById('brandTitle');
+  const mapPanelTitle = document.getElementById('mapPanelTitle');
+  const footerMeta = document.getElementById('footerMeta');
+  const airlineButtons = Array.from(document.querySelectorAll('.airline-toggle button'));
+
+  const state = {
+    family: 'ALL',
+    origin: '',
+    memberAirline: 'ALL',
+    openflightsAirlines: '',
+    openflightsAircraft: ''
+  };
+
+  function debounce(fn, wait = 140) {
+    let timer = null;
+    return (...args) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => fn(...args), wait);
+    };
+  }
+
+  function parseCsvCodes(value) {
+    return String(value || '')
+      .split(',')
+      .map((item) => item.trim().toUpperCase())
+      .filter(Boolean);
+  }
+
+  function getActiveSeasonLabel() {
+    if (activeAirline === 'DL') {
+      return DELTA_SCHEDULES[activeDeltaFile] || airlines.DL.season;
+    }
+    if (activeAirline === 'SA') {
+      return STAR_ALLIANCE_SCHEDULES[activeStarAllianceFile] || airlines.SA.season;
+    }
+    return airlines[activeAirline].season;
+  }
+
   function getCoords(code) {
+    if (coordCache.has(code)) return coordCache.get(code);
     const coordinates = DATA.coordinates[code];
-    return coordinates ? project(coordinates[0], coordinates[1]) : null;
+    const point = coordinates ? project(coordinates[0], coordinates[1]) : null;
+    coordCache.set(code, point);
+    return point;
   }
 
   function buildArcPath(x1, y1, x2, y2) {
@@ -434,12 +468,14 @@ const headerMeta = document.getElementById('headerMeta');
     if (activeAirline === 'OF') {
       const airlineFilters = parseCsvCodes(state.openflightsAirlines);
       const aircraftFilters = parseCsvCodes(state.openflightsAircraft);
+      if (!airlineFilters.length && !aircraftFilters.length) return DATA.routes;
+
+      const airlineSet = airlineFilters.length ? new Set(airlineFilters) : null;
+      const aircraftSet = aircraftFilters.length ? new Set(aircraftFilters) : null;
       return DATA.routes.filter((route) => {
-        const matchesCarrier =
-          !airlineFilters.length || airlineFilters.includes(route.carrier);
+        const matchesCarrier = !airlineSet || airlineSet.has(route.carrier);
         const matchesAircraft =
-          !aircraftFilters.length ||
-          route.aircraftTypes.some((type) => aircraftFilters.includes(type));
+          !aircraftSet || route.aircraftTypes.some((type) => aircraftSet.has(type));
         return matchesCarrier && matchesAircraft;
       });
     }
@@ -471,32 +507,58 @@ const headerMeta = document.getElementById('headerMeta');
   function render() {
     const filtered = getFilteredRoutes();
     const origin = (state.origin || '').trim().toUpperCase();
-    const outbound = filtered
-      .filter((route) => !origin || route.origin === origin)
-      .slice()
-      .sort((a, b) => a.destination.localeCompare(b.destination) || a.family.localeCompare(b.family));
 
-    const destSet = new Set(outbound.map((route) => route.destination));
-    const activeRoutes = origin ? outbound : filtered;
+    const originCounts = new Map();
+    const outbound = [];
+    let totalFlights = 0;
+
+    for (let i = 0; i < filtered.length; i++) {
+      const route = filtered[i];
+      originCounts.set(route.origin, (originCounts.get(route.origin) || 0) + 1);
+      if (!origin || route.origin === origin) {
+        outbound.push(route);
+        totalFlights += route.flights;
+      }
+    }
+
+    outbound.sort((a, b) => a.destination.localeCompare(b.destination) || a.family.localeCompare(b.family));
+
+    const destSet = new Set();
     const activeCodes = new Set();
-    activeRoutes.forEach((route) => {
+    for (let i = 0; i < outbound.length; i++) {
+      const route = outbound[i];
+      destSet.add(route.destination);
       activeCodes.add(route.origin);
       activeCodes.add(route.destination);
-    });
+    }
+
+    const activeRoutes = origin ? outbound : filtered;
+    if (!origin) {
+      for (let i = 0; i < filtered.length; i++) {
+        const route = filtered[i];
+        activeCodes.add(route.origin);
+        activeCodes.add(route.destination);
+      }
+    }
 
     // Render arcs
     const arcsFrag = document.createDocumentFragment();
-    const mapRoutes = Array.from(new Map(
-      activeRoutes.map((route) => [`${route.origin}|${route.destination}`, route])
-    ).values());
+    const mapRoutesMap = new Map();
+    for (let i = 0; i < activeRoutes.length; i++) {
+      const route = activeRoutes[i];
+      const pairKey = `${route.origin}|${route.destination}`;
+      if (!mapRoutesMap.has(pairKey)) mapRoutesMap.set(pairKey, route);
+    }
+    const mapRoutes = Array.from(mapRoutesMap.values());
     const sampleArcs = origin
       ? mapRoutes
       : mapRoutes.filter((_, idx) => idx % 4 === 0);
 
-    sampleArcs.forEach((route) => {
+    for (let i = 0; i < sampleArcs.length; i++) {
+      const route = sampleArcs[i];
       const start = getCoords(route.origin);
       const end = getCoords(route.destination);
-      if (!start || !end) return;
+      if (!start || !end) continue;
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       const sameRegion = start.region === end.region;
       path.setAttribute(
@@ -513,7 +575,7 @@ const headerMeta = document.getElementById('headerMeta');
       );
       if (sameRegion) path.setAttribute('clip-path', `url(#clip-${start.region})`);
       arcsFrag.appendChild(path);
-    });
+    }
     arcsLayer.innerHTML = '';
     arcsLayer.appendChild(arcsFrag);
 
@@ -537,11 +599,7 @@ const headerMeta = document.getElementById('headerMeta');
       circle.setAttribute('r', radius);
       circle.setAttribute('class', cls);
       circle.addEventListener('mouseenter', (e) => {
-        const count = filtered.filter((route) => route.origin === code).length;
-        showTooltip(e, `${code} &bull; ${count} route entries`);
-      });
-      circle.addEventListener('mousemove', (e) => {
-        const count = filtered.filter((route) => route.origin === code).length;
+        const count = originCounts.get(code) || 0;
         showTooltip(e, `${code} &bull; ${count} route entries`);
       });
       circle.addEventListener('mouseleave', hideTooltip);
@@ -558,7 +616,7 @@ const headerMeta = document.getElementById('headerMeta');
     nodesLayer.innerHTML = '';
     nodesLayer.appendChild(nodesFrag);
 
-    // Render alphabetical table
+    // Render alphabetical table (capped for responsiveness)
     const filterLabel = activeAirline === 'OF'
       ? [
           parseCsvCodes(state.openflightsAirlines).join(', ') || 'All Airlines',
@@ -569,8 +627,7 @@ const headerMeta = document.getElementById('headerMeta');
     routeListTitle.textContent = origin
       ? `Routes to ${origin} (${filterLabel})`
       : `All Routes (${filterLabel})`;
-    const totalFlights = outbound.reduce((sum, route) => sum + route.flights, 0);
-    routeListMeta.textContent = `${outbound.length} entries \u2022 ${totalFlights.toLocaleString()} flights \u2022 Select a route to view flights`;
+    routeListMeta.textContent = `${outbound.length.toLocaleString()} entries \u2022 ${totalFlights.toLocaleString()} flights \u2022 Select a route to view flights`;
 
     routeTableBody.innerHTML = '';
     if (!outbound.length) {
@@ -584,8 +641,10 @@ const headerMeta = document.getElementById('headerMeta');
       return;
     }
 
+    const visibleRoutes = outbound.slice(0, tableRowLimit);
     const rowsFrag = document.createDocumentFragment();
-    outbound.forEach((route, index) => {
+
+    visibleRoutes.forEach((route, index) => {
       const tr = document.createElement('tr');
       tr.className = `route-entry-row${index % 2 ? ' route-row-alt' : ''}`;
       tr.tabIndex = 0;
@@ -683,8 +742,30 @@ const headerMeta = document.getElementById('headerMeta');
       rowsFrag.appendChild(tr);
       rowsFrag.appendChild(detailsRow);
     });
+
+    if (outbound.length > visibleRoutes.length) {
+      const remaining = outbound.length - visibleRoutes.length;
+      const moreRow = document.createElement('tr');
+      moreRow.className = 'load-more-row';
+      const moreCell = document.createElement('td');
+      moreCell.colSpan = 6;
+      const moreBtn = document.createElement('button');
+      moreBtn.type = 'button';
+      moreBtn.className = 'load-more-btn';
+      moreBtn.textContent = `Show ${Math.min(TABLE_ROW_STEP, remaining)} more (${remaining.toLocaleString()} remaining)`;
+      moreBtn.addEventListener('click', () => {
+        tableRowLimit += TABLE_ROW_STEP;
+        render();
+      });
+      moreCell.appendChild(moreBtn);
+      moreRow.appendChild(moreCell);
+      rowsFrag.appendChild(moreRow);
+    }
+
     routeTableBody.appendChild(rowsFrag);
   }
+
+  const debouncedRender = debounce(render, 140);
 
   deltaScheduleSelect.addEventListener('change', async (e) => {
     const nextFile = e.target.value;
@@ -703,6 +784,7 @@ const headerMeta = document.getElementById('headerMeta');
       const schedule = await response.json();
       DATA = buildData(schedule);
       activeDeltaFile = nextFile;
+      tableRowLimit = TABLE_ROW_STEP;
       state.family = 'ALL';
       if (!DATA.routes.some((route) => route.origin === state.origin)) {
         state.origin = '';
@@ -737,6 +819,7 @@ const headerMeta = document.getElementById('headerMeta');
       const schedule = await response.json();
       DATA = buildData(schedule);
       activeStarAllianceFile = nextFile;
+      tableRowLimit = TABLE_ROW_STEP;
       state.family = 'ALL';
       if (!DATA.routes.some((route) => route.origin === state.origin)) {
         state.origin = '';
@@ -756,27 +839,32 @@ const headerMeta = document.getElementById('headerMeta');
 
   memberAirlineSelect.addEventListener('change', (e) => {
     state.memberAirline = e.target.value;
+    tableRowLimit = TABLE_ROW_STEP;
     render();
   });
 
   openflightsAirlineInput.addEventListener('input', (e) => {
     state.openflightsAirlines = e.target.value;
-    render();
+    tableRowLimit = TABLE_ROW_STEP;
+    debouncedRender();
   });
 
   openflightsAircraftInput.addEventListener('input', (e) => {
     state.openflightsAircraft = e.target.value;
-    render();
+    tableRowLimit = TABLE_ROW_STEP;
+    debouncedRender();
   });
 
   familySelect.addEventListener('change', (e) => {
     state.family = e.target.value;
+    tableRowLimit = TABLE_ROW_STEP;
     render();
   });
 
   airportInput.addEventListener('input', (e) => {
     state.origin = e.target.value.trim().toUpperCase();
-    render();
+    tableRowLimit = TABLE_ROW_STEP;
+    debouncedRender();
   });
 
   clearBtn.addEventListener('click', () => {
@@ -785,6 +873,7 @@ const headerMeta = document.getElementById('headerMeta');
     state.memberAirline = 'ALL';
     state.openflightsAirlines = '';
     state.openflightsAircraft = '';
+    tableRowLimit = TABLE_ROW_STEP;
     airportInput.value = '';
     familySelect.value = 'ALL';
     memberAirlineSelect.value = 'ALL';
@@ -814,6 +903,7 @@ const headerMeta = document.getElementById('headerMeta');
         const schedule = await response.json();
         DATA = buildData(schedule);
         activeAirline = nextAirline;
+        tableRowLimit = TABLE_ROW_STEP;
         state.memberAirline = 'ALL';
         state.family = 'ALL';
         state.openflightsAirlines = '';
