@@ -2,11 +2,11 @@ const headerMeta = document.getElementById('headerMeta');
 
 (async function () {
   const airlines = {
-    DL: { name: 'Delta Air Lines', file: 'DL-Winter-11.json', season: 'Winter 2011/12' },
-    NW: { name: 'Northwest Airlines', file: 'NW-Winter-08.json', season: 'Winter 2008/09' },
-    AA: { name: 'American Airlines', file: 'AA-Winter-07.json', season: 'Winter 2006/07' },
-    SA: { name: 'Star Alliance', file: 'STARALLIANCE-08.json', season: 'Summer 2008' },
-    OF: { name: 'Openflights', file: 'openflights-12.json', season: 'Summer 2012' }
+    DL: { name: 'Delta Air Lines', file: 'DL-Winter-11.json', season: 'Winter 2011/12', center: [33.6, -84.4], zoom: 4 },
+    NW: { name: 'Northwest Airlines', file: 'NW-Winter-08.json', season: 'Winter 2008/09', center: [44.9, -93.2], zoom: 4 },
+    AA: { name: 'American Airlines', file: 'AA-Winter-07.json', season: 'Winter 2006/07', center: [32.9, -97.0], zoom: 4 },
+    SA: { name: 'Star Alliance', file: 'STARALLIANCE-08.json', season: 'Summer 2008', center: [38.0, 5.0], zoom: 2 },
+    OF: { name: 'Openflights', file: 'openflights-12.json', season: 'Summer 2012', center: [25.0, 10.0], zoom: 2 }
   };
 
   const DELTA_SCHEDULES = {
@@ -65,130 +65,35 @@ const headerMeta = document.getElementById('headerMeta');
   const openflightsAircraftInput = document.getElementById('openflightsAircraftInput');
   const familyGroup = document.getElementById('familyGroup');
 
-  const [dictionaryResponse, routesResponse] = await Promise.all([
+  const scheduleCache = new Map();
+  let loadSeq = 0;
+
+  async function loadSchedule(file) {
+    if (scheduleCache.has(file)) return scheduleCache.get(file);
+    const response = await fetch(`./source/${file}`);
+    if (!response.ok) {
+      throw new Error(`Failed to load ${file}: ${response.status}`);
+    }
+    const json = await response.json();
+    scheduleCache.set(file, json);
+    return json;
+  }
+
+  const [dictionaryResponse, initialSchedule] = await Promise.all([
     fetch('./source/dictionary.json'),
-    fetch(`./source/${airlines.DL.file}`)
+    loadSchedule(airlines.DL.file)
   ]);
   if (!dictionaryResponse.ok) {
     throw new Error(`Failed to load dictionary.json: ${dictionaryResponse.status}`);
   }
-  if (!routesResponse.ok) {
-    throw new Error(`Failed to load ${airlines.DL.file}: ${routesResponse.status}`);
-  }
-
-  const [dictionary, initialSchedule] = await Promise.all([
-    dictionaryResponse.json(),
-    routesResponse.json()
-  ]);
+  const dictionary = await dictionaryResponse.json();
 
   const familyByAircraft = new Map();
   dictionary.families.forEach(([family, ...aircraftTypes]) => {
     aircraftTypes.forEach((type) => familyByAircraft.set(type, family));
   });
 
-  const MAP_REGIONS = [
-    {
-      id: 'conus',
-      extent: [-135, -45, 5, 65],
-      viewport: [28, 58, 744, 525],
-      projection: { type: 'albers', lon0: -96, lat0: 23, standard1: 29.5, standard2: 45.5 }
-    },
-    {
-      id: 'eurasia',
-      extent: [-25, 180, -28, 75],
-      viewport: [798, 55, 374, 155],
-      projection: { type: 'equirectangular' }
-    },
-    {
-      id: 'alaska',
-      extent: [-195, -125, 48, 74],
-      viewport: [798, 267, 374, 111],
-      projection: { type: 'equirectangular' }
-    },
-    {
-      id: 'hawaii',
-      extent: [-162, -154, 18, 24],
-      viewport: [798, 432, 164, 145],
-      projection: { type: 'equirectangular' }
-    },
-    {
-      id: 'south-america',
-      extent: [-85, -30, -60, 15],
-      viewport: [998, 432, 174, 145],
-      projection: { type: 'albers', lon0: -60, lat0: -30, standard1: -5, standard2: -42 }
-    }
-  ];
-
-  function projectRaw(lon, lat, projection) {
-    if (projection.type === 'equirectangular') return [lon, lat];
-
-    const toRadians = (degrees) => degrees * Math.PI / 180;
-    const phi = toRadians(lat);
-    const phi1 = toRadians(projection.standard1);
-    const phi2 = toRadians(projection.standard2);
-    const n = (Math.sin(phi1) + Math.sin(phi2)) / 2;
-    const c = Math.cos(phi1) ** 2 + 2 * n * Math.sin(phi1);
-    const rho = Math.sqrt(Math.max(0, c - 2 * n * Math.sin(phi))) / n;
-    const rho0 = Math.sqrt(c - 2 * n * Math.sin(toRadians(projection.lat0))) / n;
-    const theta = n * (toRadians(lon) - toRadians(projection.lon0));
-    return [rho * Math.sin(theta), rho0 - rho * Math.cos(theta)];
-  }
-
-  function getProjectedBounds(region) {
-    const [west, east, south, north] = region.extent;
-    const points = [];
-    for (let step = 0; step <= 128; step++) {
-      const fraction = step / 128;
-      const lon = west + (east - west) * fraction;
-      const lat = south + (north - south) * fraction;
-      points.push(
-        projectRaw(lon, south, region.projection),
-        projectRaw(lon, north, region.projection),
-        projectRaw(west, lat, region.projection),
-        projectRaw(east, lat, region.projection)
-      );
-    }
-    return {
-      minX: Math.min(...points.map(([x]) => x)),
-      maxX: Math.max(...points.map(([x]) => x)),
-      minY: Math.min(...points.map(([, y]) => y)),
-      maxY: Math.max(...points.map(([, y]) => y))
-    };
-  }
-
-  MAP_REGIONS.forEach((region) => {
-    region.projectedBounds = getProjectedBounds(region);
-  });
-
-  function project(lat, longitude) {
-    for (const region of MAP_REGIONS) {
-      const [west, east, south, north] = region.extent;
-      const center = (west + east) / 2;
-      let lon = longitude;
-      while (lon - center > 180) lon -= 360;
-      while (lon - center < -180) lon += 360;
-      if (lon < west || lon > east || lat < south || lat > north) continue;
-
-      const [rawX, rawY] = projectRaw(lon, lat, region.projection);
-      const { minX, maxX, minY, maxY } = region.projectedBounds;
-      const [x, y, width, height] = region.viewport;
-      const scale = Math.min(width / (maxX - minX), height / (maxY - minY));
-      const offsetX = x + (width - (maxX - minX) * scale) / 2;
-      const offsetY = y + (height - (maxY - minY) * scale) / 2;
-      return {
-        x: offsetX + (rawX - minX) * scale,
-        y: offsetY + (maxY - rawY) * scale,
-        region: region.id
-      };
-    }
-    return null;
-  }
-
-  let coordCache = new Map();
-
   function buildData(schedule) {
-    coordCache = new Map();
-
     const scheduledPairs = new Set();
     for (let i = 0; i < schedule.length; i++) {
       const flight = schedule[i];
@@ -287,11 +192,6 @@ const headerMeta = document.getElementById('headerMeta');
   const airportInput = document.getElementById('airportInput');
   const airportDatalist = document.getElementById('airportDatalist');
   const clearBtn = document.getElementById('clearBtn');
-  const mapStage = document.getElementById('mapStage');
-  const mapBase = document.getElementById('mapBase');
-  const arcsLayer = document.getElementById('mapArcsLayer');
-  const nodesLayer = document.getElementById('mapNodesLayer');
-  const tooltip = document.getElementById('mapTooltip');
   const routeListTitle = document.getElementById('routeListTitle');
   const routeListMeta = document.getElementById('routeListMeta');
   const routeTableBody = document.getElementById('routeTableBody');
@@ -307,6 +207,23 @@ const headerMeta = document.getElementById('headerMeta');
     openflightsAirlines: '',
     openflightsAircraft: ''
   };
+
+  const map = L.map('routeMap', {
+    preferCanvas: true,
+    worldCopyJump: true,
+    minZoom: 2,
+    maxZoom: 10
+  }).setView(airlines.DL.center, airlines.DL.zoom);
+
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; OpenStreetMap &copy; CARTO',
+    subdomains: 'abcd',
+    maxZoom: 19
+  }).addTo(map);
+
+  const canvasRenderer = L.canvas({ padding: 0.5 });
+  const arcsLayer = L.layerGroup().addTo(map);
+  const nodesLayer = L.layerGroup().addTo(map);
 
   function debounce(fn, wait = 140) {
     let timer = null;
@@ -333,22 +250,36 @@ const headerMeta = document.getElementById('headerMeta');
     return airlines[activeAirline].season;
   }
 
-  function getCoords(code) {
-    if (coordCache.has(code)) return coordCache.get(code);
-    const coordinates = DATA.coordinates[code];
-    const point = coordinates ? project(coordinates[0], coordinates[1]) : null;
-    coordCache.set(code, point);
-    return point;
+  function getLatLon(code) {
+    const coords = DATA.coordinates[code];
+    return coords ? [coords[0], coords[1]] : null;
   }
 
-  function buildArcPath(x1, y1, x2, y2) {
-    const dx = x2 - x1;
-    const dy = y2 - y1;
-    const dist = Math.hypot(dx, dy);
-    const lift = Math.min(42, dist * 0.18);
-    const mx = (x1 + x2) / 2;
-    const my = (y1 + y2) / 2 - lift;
-    return `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+  function buildCurvePoints(start, end, segments = 16) {
+    const [lat1, lon1] = start;
+    let [lat2, lon2] = end;
+    if (lon2 - lon1 > 180) lon2 -= 360;
+    if (lon2 - lon1 < -180) lon2 += 360;
+
+    const midLat = (lat1 + lat2) / 2;
+    const midLon = (lon1 + lon2) / 2;
+    const dLat = lat2 - lat1;
+    const dLon = lon2 - lon1;
+    const dist = Math.hypot(dLat, dLon);
+    const curveFactor = Math.min(0.18, 8 / Math.max(dist, 1));
+    const ctrlLat = midLat + Math.abs(dLon) * curveFactor;
+    const ctrlLon = midLon - dLat * curveFactor * 0.1;
+
+    const pts = [];
+    for (let i = 0; i <= segments; i++) {
+      const t = i / segments;
+      const inv = 1 - t;
+      pts.push([
+        inv * inv * lat1 + 2 * inv * t * ctrlLat + t * t * lat2,
+        inv * inv * lon1 + 2 * inv * t * ctrlLon + t * t * lon2
+      ]);
+    }
+    return pts;
   }
 
   function formatScheduleTime(value) {
@@ -450,13 +381,10 @@ const headerMeta = document.getElementById('headerMeta');
     mapPanelTitle.textContent = `${airline.name} Route Map`;
     footerMeta.textContent = `${airline.name} Route Explorer \u2022 ${seasonLabel} Schedule`;
     document.title = `${airline.name} — Route Map & Explorer`;
-    document.getElementById('routeMapSvg').setAttribute('aria-label', `Interactive ${airline.name} route network map`);
 
-    if (mapBase) {
-      mapBase.setAttribute(
-        'href',
-        activeAirline === 'NW' ? './source/map-land-northwest.svg' : './source/map-land.svg'
-      );
+    const routeMapEl = document.getElementById('routeMap');
+    if (routeMapEl) {
+      routeMapEl.setAttribute('aria-label', `Interactive ${airline.name} route network map`);
     }
 
     airlineButtons.forEach((button) => {
@@ -488,20 +416,6 @@ const headerMeta = document.getElementById('headerMeta');
         route.carrier === state.memberAirline;
       return matchesFamily && matchesCarrier;
     });
-  }
-
-  function showTooltip(evt, html) {
-    const rect = mapStage.getBoundingClientRect();
-    const x = evt.clientX - rect.left + mapStage.scrollLeft + 12;
-    const y = evt.clientY - rect.top - 28;
-    tooltip.innerHTML = html;
-    tooltip.style.left = `${Math.max(8, Math.min(rect.width - 180, x))}px`;
-    tooltip.style.top = `${Math.max(8, y)}px`;
-    tooltip.style.opacity = '1';
-  }
-
-  function hideTooltip() {
-    tooltip.style.opacity = '0';
   }
 
   function render() {
@@ -541,8 +455,16 @@ const headerMeta = document.getElementById('headerMeta');
       }
     }
 
-    // Render arcs
-    const arcsFrag = document.createDocumentFragment();
+    // Render Leaflet canvas arcs and markers
+    const styles = getComputedStyle(document.documentElement);
+    const routeColor = styles.getPropertyValue('--map-route').trim() || '#1D5686';
+    const activeColor = styles.getPropertyValue('--delta-red').trim() || '#C01933';
+    const darkBlue = styles.getPropertyValue('--delta-dark-blue').trim() || '#00264D';
+    const destFill = styles.getPropertyValue('--delta-yellow').trim() || '#D7C700';
+
+    arcsLayer.clearLayers();
+    nodesLayer.clearLayers();
+
     const mapRoutesMap = new Map();
     for (let i = 0; i < activeRoutes.length; i++) {
       const route = activeRoutes[i];
@@ -556,65 +478,50 @@ const headerMeta = document.getElementById('headerMeta');
 
     for (let i = 0; i < sampleArcs.length; i++) {
       const route = sampleArcs[i];
-      const start = getCoords(route.origin);
-      const end = getCoords(route.destination);
+      const start = getLatLon(route.origin);
+      const end = getLatLon(route.destination);
       if (!start || !end) continue;
-      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      const sameRegion = start.region === end.region;
-      path.setAttribute(
-        'd',
-        sameRegion
-          ? buildArcPath(start.x, start.y, end.x, end.y)
-          : `M ${start.x.toFixed(1)} ${start.y.toFixed(1)} L ${end.x.toFixed(1)} ${end.y.toFixed(1)}`
-      );
-      path.setAttribute(
-        'class',
-        sameRegion
-          ? `route-arc${origin ? ' active' : ''}`
-          : 'route-arc inter-region'
-      );
-      if (sameRegion) path.setAttribute('clip-path', `url(#clip-${start.region})`);
-      arcsFrag.appendChild(path);
-    }
-    arcsLayer.innerHTML = '';
-    arcsLayer.appendChild(arcsFrag);
 
-    // Render nodes
-    const nodesFrag = document.createDocumentFragment();
+      L.polyline(buildCurvePoints(start, end), {
+        renderer: canvasRenderer,
+        color: origin ? activeColor : routeColor,
+        weight: origin ? 1.8 : 1.1,
+        opacity: origin ? 0.78 : 0.45,
+        interactive: false
+      }).addTo(arcsLayer);
+    }
+
     activeCodes.forEach((code) => {
-      const point = getCoords(code);
-      if (!point) return;
-      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-      circle.setAttribute('cx', point.x.toFixed(1));
-      circle.setAttribute('cy', point.y.toFixed(1));
-      let cls = 'airport-node';
-      let radius = 3.2;
-      if (code === origin) {
-        cls = 'airport-node origin';
-        radius = 6.2;
-      } else if (destSet.has(code)) {
-        cls = 'airport-node dest';
-        radius = 4.4;
-      }
-      circle.setAttribute('r', radius);
-      circle.setAttribute('class', cls);
-      circle.addEventListener('mouseenter', (e) => {
-        const count = originCounts.get(code) || 0;
-        showTooltip(e, `${code} &bull; ${count} route entries`);
+      const latlon = getLatLon(code);
+      if (!latlon) return;
+
+      const isOrigin = code === origin;
+      const isDest = destSet.has(code);
+      const marker = L.circleMarker(latlon, {
+        renderer: canvasRenderer,
+        radius: isOrigin ? 6.5 : isDest ? 4 : 3,
+        color: isOrigin ? '#FFFFFF' : darkBlue,
+        weight: isOrigin ? 2 : 1,
+        fillColor: isOrigin ? activeColor : isDest ? destFill : '#FFFFFF',
+        fillOpacity: 1
       });
-      circle.addEventListener('mouseleave', hideTooltip);
-      nodesFrag.appendChild(circle);
-      if (code === origin) {
-        const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-        label.setAttribute('x', (point.x + 7).toFixed(1));
-        label.setAttribute('y', (point.y - 6).toFixed(1));
-        label.setAttribute('class', 'map-airport-label');
-        label.textContent = code;
-        nodesFrag.appendChild(label);
-      }
+
+      const count = originCounts.get(code) || 0;
+      marker.bindTooltip(`${code} &bull; ${count} route entries`.replace('&bull;', '•'), {
+        className: 'airport-tooltip',
+        direction: 'top',
+        offset: [0, -6]
+      });
+
+      marker.on('click', () => {
+        state.origin = code;
+        airportInput.value = code;
+        tableRowLimit = TABLE_ROW_STEP;
+        render();
+      });
+
+      marker.addTo(nodesLayer);
     });
-    nodesLayer.innerHTML = '';
-    nodesLayer.appendChild(nodesFrag);
 
     // Render alphabetical table (capped for responsiveness)
     const filterLabel = activeAirline === 'OF'
@@ -772,16 +679,14 @@ const headerMeta = document.getElementById('headerMeta');
     if (!nextFile || nextFile === activeDeltaFile) return;
 
     const prevFile = activeDeltaFile;
+    const seq = ++loadSeq;
     deltaScheduleSelect.disabled = true;
     airlineButtons.forEach((toggle) => { toggle.disabled = true; });
     headerMeta.textContent = `Loading Delta Air Lines (${DELTA_SCHEDULES[nextFile] || nextFile}) schedule...`;
 
     try {
-      const response = await fetch(`./source/${nextFile}`);
-      if (!response.ok) {
-        throw new Error(`Failed to load ${nextFile}: ${response.status}`);
-      }
-      const schedule = await response.json();
+      const schedule = await loadSchedule(nextFile);
+      if (seq !== loadSeq) return;
       DATA = buildData(schedule);
       activeDeltaFile = nextFile;
       tableRowLimit = TABLE_ROW_STEP;
@@ -793,6 +698,7 @@ const headerMeta = document.getElementById('headerMeta');
       populateControls();
       render();
     } catch (error) {
+      if (seq !== loadSeq) return;
       console.error(`Unable to load Delta schedule ${nextFile}:`, error);
       deltaScheduleSelect.value = prevFile;
       headerMeta.textContent = `Unable to load Delta Air Lines schedule.`;
@@ -807,16 +713,14 @@ const headerMeta = document.getElementById('headerMeta');
     if (!nextFile || nextFile === activeStarAllianceFile) return;
 
     const prevFile = activeStarAllianceFile;
+    const seq = ++loadSeq;
     starAllianceScheduleSelect.disabled = true;
     airlineButtons.forEach((toggle) => { toggle.disabled = true; });
     headerMeta.textContent = `Loading Star Alliance (${STAR_ALLIANCE_SCHEDULES[nextFile] || nextFile}) schedule...`;
 
     try {
-      const response = await fetch(`./source/${nextFile}`);
-      if (!response.ok) {
-        throw new Error(`Failed to load ${nextFile}: ${response.status}`);
-      }
-      const schedule = await response.json();
+      const schedule = await loadSchedule(nextFile);
+      if (seq !== loadSeq) return;
       DATA = buildData(schedule);
       activeStarAllianceFile = nextFile;
       tableRowLimit = TABLE_ROW_STEP;
@@ -828,6 +732,7 @@ const headerMeta = document.getElementById('headerMeta');
       populateControls();
       render();
     } catch (error) {
+      if (seq !== loadSeq) return;
       console.error(`Unable to load Star Alliance schedule ${nextFile}:`, error);
       starAllianceScheduleSelect.value = prevFile;
       headerMeta.textContent = `Unable to load Star Alliance schedule.`;
@@ -891,16 +796,14 @@ const headerMeta = document.getElementById('headerMeta');
         airlines[nextAirline].file;
       if (nextAirline === activeAirline && DATA.routes.length) return;
 
+      const seq = ++loadSeq;
       airlineButtons.forEach((toggle) => { toggle.disabled = true; });
       deltaScheduleSelect.disabled = true;
       starAllianceScheduleSelect.disabled = true;
       headerMeta.textContent = `Loading ${airlines[nextAirline].name} schedule...`;
       try {
-        const response = await fetch(`./source/${targetFile}`);
-        if (!response.ok) {
-          throw new Error(`Failed to load ${targetFile}: ${response.status}`);
-        }
-        const schedule = await response.json();
+        const schedule = await loadSchedule(targetFile);
+        if (seq !== loadSeq) return;
         DATA = buildData(schedule);
         activeAirline = nextAirline;
         tableRowLimit = TABLE_ROW_STEP;
@@ -914,7 +817,10 @@ const headerMeta = document.getElementById('headerMeta');
         }
         populateControls();
         render();
+        const nextView = airlines[nextAirline];
+        map.setView(nextView.center, nextView.zoom, { animate: true });
       } catch (error) {
+        if (seq !== loadSeq) return;
         console.error(`Unable to load ${airlines[nextAirline].name} schedule:`, error);
         headerMeta.textContent = `Unable to load ${airlines[nextAirline].name} schedule.`;
       } finally {

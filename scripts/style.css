@@ -898,3 +898,38 @@ table.route-table > tbody > tr.flight-details-row > td {
   table.route-table tbody td { padding: 7px 8px; }
   .map-stage svg { min-width: 0; width: 100%; }
 }
+
+
+#routeMap {
+  width: 100%;
+  height: clamp(320px, 52vh, 540px);
+  background: var(--map-bg);
+  z-index: 1;
+}
+
+.leaflet-container {
+  font-family: var(--font-ui);
+  background: var(--map-bg);
+}
+
+.leaflet-tooltip.airport-tooltip {
+  background: var(--tooltip-bg);
+  color: #FFFFFF;
+  border: 1px solid var(--delta-light-blue);
+  border-left: 3px solid var(--delta-red);
+  border-radius: var(--radius-control);
+  padding: 4px 8px;
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.32);
+}
+
+.leaflet-tooltip.airport-tooltip::before {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  #routeMap {
+    height: 320px;
+  }
+}
