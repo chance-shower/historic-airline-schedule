@@ -4,11 +4,12 @@ A static viewer for historic airline schedules, with an interactive route map.
 
 ## Local map data
 
-The map uses airport coordinates bundled in `source/dictionary.json` and the
-regional SVG in `source/map-land.svg`. Both are served from this repository;
-the page does not call an external map service or load a mapping library.
-Northwest's Open Sans font is also bundled locally under its SIL Open Font
-License; the Delta view uses the system Verdana font.
+The map uses airport coordinates bundled in `source/dictionary.json` and
+Leaflet for interaction and route rendering. Leaflet is loaded from unpkg, and
+the basemap tiles are provided by CARTO using OpenStreetMap data. The page also
+includes regional SVG map assets under `source/`. Northwest's Open Sans font is
+bundled locally under its SIL Open Font License; the Delta view uses the system
+Verdana font.
 
 Airport coordinates are based on [OurAirports](https://ourairports.com/data/)
 (CC0), with historic-airport coordinates included for schedule codes no longer
