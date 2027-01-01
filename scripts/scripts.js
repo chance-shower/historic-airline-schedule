@@ -57,6 +57,11 @@ const headerMeta = document.getElementById('headerMeta');
   const memberAirlineSelect = document.getElementById('memberAirlineSelect');
   const starAllianceScheduleGroup = document.getElementById('starAllianceScheduleGroup');
   const starAllianceScheduleSelect = document.getElementById('starAllianceScheduleSelect');
+  const openflightsAirlineGroup = document.getElementById('openflightsAirlineGroup');
+  const openflightsAirlineInput = document.getElementById('openflightsAirlineInput');
+  const openflightsAircraftGroup = document.getElementById('openflightsAircraftGroup');
+  const openflightsAircraftInput = document.getElementById('openflightsAircraftInput');
+  const familyGroup = document.getElementById('familyGroup');
 
   const [dictionaryResponse, routesResponse] = await Promise.all([
     fetch('./source/dictionary.json'),
@@ -210,8 +215,17 @@ const headerMeta = document.getElementById('headerMeta');
   const state = {
     family: 'ALL',
     origin: '',
-    memberAirline: 'ALL'
+    memberAirline: 'ALL',
+    openflightsAirlines: '',
+    openflightsAircraft: ''
   };
+
+  function parseCsvCodes(value) {
+    return String(value || '')
+      .split(',')
+      .map((item) => item.trim().toUpperCase())
+      .filter(Boolean);
+  }
 
   function getActiveSeasonLabel() {
     if (activeAirline === 'DL') {
@@ -312,6 +326,14 @@ const headerMeta = document.getElementById('headerMeta');
   }
 
   function populateControls() {
+    const isDelta = activeAirline === 'DL';
+    const isStarAlliance = activeAirline === 'SA';
+    const isOpenflights = activeAirline === 'OF';
+
+    familyGroup.hidden = isOpenflights;
+    openflightsAirlineGroup.hidden = !isOpenflights;
+    openflightsAircraftGroup.hidden = !isOpenflights;
+
     familySelect.innerHTML = '';
     const allOpt = document.createElement('option');
     allOpt.value = 'ALL';
@@ -326,7 +348,6 @@ const headerMeta = document.getElementById('headerMeta');
     });
     familySelect.value = state.family;
 
-    const isDelta = activeAirline === 'DL';
     deltaScheduleGroup.hidden = !isDelta;
     deltaScheduleSelect.innerHTML = '';
     if (isDelta) {
@@ -339,7 +360,6 @@ const headerMeta = document.getElementById('headerMeta');
       deltaScheduleSelect.value = activeDeltaFile;
     }
 
-    const isStarAlliance = activeAirline === 'SA';
     memberAirlineGroup.hidden = !isStarAlliance;
     memberAirlineSelect.innerHTML = '';
     starAllianceScheduleGroup.hidden = !isStarAlliance;
@@ -377,6 +397,9 @@ const headerMeta = document.getElementById('headerMeta');
     }
     memberAirlineSelect.value = state.memberAirline;
 
+    openflightsAirlineInput.value = state.openflightsAirlines;
+    openflightsAircraftInput.value = state.openflightsAircraft;
+
     airportDatalist.innerHTML = '';
     DATA.airports.forEach((code) => {
       const opt = document.createElement('option');
@@ -408,6 +431,19 @@ const headerMeta = document.getElementById('headerMeta');
   }
 
   function getFilteredRoutes() {
+    if (activeAirline === 'OF') {
+      const airlineFilters = parseCsvCodes(state.openflightsAirlines);
+      const aircraftFilters = parseCsvCodes(state.openflightsAircraft);
+      return DATA.routes.filter((route) => {
+        const matchesCarrier =
+          !airlineFilters.length || airlineFilters.includes(route.carrier);
+        const matchesAircraft =
+          !aircraftFilters.length ||
+          route.aircraftTypes.some((type) => aircraftFilters.includes(type));
+        return matchesCarrier && matchesAircraft;
+      });
+    }
+
     return DATA.routes.filter((route) => {
       const matchesFamily = state.family === 'ALL' || route.family === state.family;
       const matchesCarrier =
@@ -523,10 +559,16 @@ const headerMeta = document.getElementById('headerMeta');
     nodesLayer.appendChild(nodesFrag);
 
     // Render alphabetical table
-    const famLabel = state.family === 'ALL' ? 'All Aircraft Families' : state.family;
+    const filterLabel = activeAirline === 'OF'
+      ? [
+          parseCsvCodes(state.openflightsAirlines).join(', ') || 'All Airlines',
+          parseCsvCodes(state.openflightsAircraft).join(', ') || 'All Aircraft'
+        ].join(' / ')
+      : (state.family === 'ALL' ? 'All Aircraft Families' : state.family);
+
     routeListTitle.textContent = origin
-      ? `Routes to ${origin} (${famLabel})`
-      : `All Routes (${famLabel})`;
+      ? `Routes to ${origin} (${filterLabel})`
+      : `All Routes (${filterLabel})`;
     const totalFlights = outbound.reduce((sum, route) => sum + route.flights, 0);
     routeListMeta.textContent = `${outbound.length} entries \u2022 ${totalFlights.toLocaleString()} flights \u2022 Select a route to view flights`;
 
@@ -536,7 +578,7 @@ const headerMeta = document.getElementById('headerMeta');
       const td = document.createElement('td');
       td.colSpan = 6;
       td.className = 'empty-row';
-      td.textContent = `No routes found for ${origin || 'selection'} under ${famLabel}.`;
+      td.textContent = `No routes found for ${origin || 'selection'} under ${filterLabel}.`;
       tr.appendChild(td);
       routeTableBody.appendChild(tr);
       return;
@@ -717,6 +759,16 @@ const headerMeta = document.getElementById('headerMeta');
     render();
   });
 
+  openflightsAirlineInput.addEventListener('input', (e) => {
+    state.openflightsAirlines = e.target.value;
+    render();
+  });
+
+  openflightsAircraftInput.addEventListener('input', (e) => {
+    state.openflightsAircraft = e.target.value;
+    render();
+  });
+
   familySelect.addEventListener('change', (e) => {
     state.family = e.target.value;
     render();
@@ -731,9 +783,13 @@ const headerMeta = document.getElementById('headerMeta');
     state.origin = '';
     state.family = 'ALL';
     state.memberAirline = 'ALL';
+    state.openflightsAirlines = '';
+    state.openflightsAircraft = '';
     airportInput.value = '';
     familySelect.value = 'ALL';
     memberAirlineSelect.value = 'ALL';
+    openflightsAirlineInput.value = '';
+    openflightsAircraftInput.value = '';
     render();
   });
 
@@ -760,6 +816,8 @@ const headerMeta = document.getElementById('headerMeta');
         activeAirline = nextAirline;
         state.memberAirline = 'ALL';
         state.family = 'ALL';
+        state.openflightsAirlines = '';
+        state.openflightsAircraft = '';
         if (!DATA.routes.some((route) => route.origin === state.origin)) {
           state.origin = '';
           airportInput.value = '';

@@ -54,7 +54,17 @@
           <select id="starAllianceScheduleSelect"></select>
         </div>
 
-        <div class="control-group">
+        <div class="control-group" id="openflightsAirlineGroup" hidden>
+          <label for="openflightsAirlineInput">Airline (Comma-Separated Codes)</label>
+          <input id="openflightsAirlineInput" type="text" placeholder="e.g. NZ, UA, SQ" autocomplete="off" />
+        </div>
+
+        <div class="control-group" id="openflightsAircraftGroup" hidden>
+          <label for="openflightsAircraftInput">Aircraft Type (Comma-Separated Codes)</label>
+          <input id="openflightsAircraftInput" type="text" placeholder="e.g. 738, 320, 77W" autocomplete="off" />
+        </div>
+
+        <div class="control-group" id="familyGroup">
           <label for="familySelect">Aircraft Family</label>
           <select id="familySelect"></select>
         </div>
@@ -67,6 +77,7 @@
 
         <button id="clearBtn" type="button" class="btn-clear">Clear</button>
       </div>
+
 
       <div class="map-stage" id="mapStage">
         <svg id="routeMapSvg" viewBox="0 0 1200 620" role="img" aria-label="Interactive airline route network map">

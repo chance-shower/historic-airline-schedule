@@ -438,9 +438,13 @@ body {
 
 #deltaScheduleGroup[hidden],
 #memberAirlineGroup[hidden],
-#starAllianceScheduleGroup[hidden] {
+#starAllianceScheduleGroup[hidden],
+#openflightsAirlineGroup[hidden],
+#openflightsAircraftGroup[hidden],
+#familyGroup[hidden] {
   display: none;
 }
+
 
 select,
 input[type="text"] {
