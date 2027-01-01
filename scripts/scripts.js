@@ -212,12 +212,12 @@ const headerMeta = document.getElementById('headerMeta');
     preferCanvas: true,
     worldCopyJump: true,
     minZoom: 2,
-    maxZoom: 10
+    maxZoom: 10,
+    dragging: !L.Browser.touch
   }).setView(airlines.DL.center, airlines.DL.zoom);
 
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; OpenStreetMap &copy; CARTO',
-    subdomains: 'abcd',
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     maxZoom: 19
   }).addTo(map);
 

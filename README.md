@@ -6,7 +6,8 @@ A static viewer for historic airline schedules, with an interactive route map.
 
 The map uses airport coordinates bundled in `source/dictionary.json` and
 Leaflet for interaction and route rendering. Leaflet is loaded from unpkg, and
-the basemap tiles are provided by CARTO using OpenStreetMap data. The page also
+the basemap tiles are provided by OpenStreetMap without an API key. Touch
+devices require a two-finger gesture to pan or zoom the map. The page also
 includes regional SVG map assets under `source/`. Northwest's Open Sans font is
 bundled locally under its SIL Open Font License; the Delta view uses the system
 Verdana font.
